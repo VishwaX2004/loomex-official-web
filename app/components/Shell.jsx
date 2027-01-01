@@ -1,6 +1,8 @@
 ﻿"use client";
 import { useState, useEffect, useRef } from "react";
 
+import { SavedProvider, useSaved } from "./Saved";
+import { Heart } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext } from "react";
@@ -11,6 +13,7 @@ import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { api } from "./api";
 
 function Header({ user, setUser }) {
+  const { ids } = useSaved();
   const [open, toggle] = useState(false),
     [shadow, scroll] = useState(false),
     [logo, setLogo] = useState("/logo.png"),
@@ -42,8 +45,11 @@ function Header({ user, setUser }) {
   const links = () =>
     [
       ["/", "Home"],
-      ["/#featured", "Featured"],
-      ["/#collections", "Collections"],
+      ["/shop", "Shop"],
+
+      ["/#collections", "Collection"],
+      ["/about", "About"],
+      ["/contact", "Contact"],
     ].map(([to, label]) => (
       <Link
         key={to}
@@ -51,7 +57,7 @@ function Header({ user, setUser }) {
         aria-current={pathname + hash === to ? "page" : undefined}
         onClick={() => {
           toggle(false);
-          setHash(to.slice(1));
+          setHash(to.includes("#") ? to.slice(1) : "");
           if (to === "/" && pathname === "/") window.scrollTo({ top: 0 });
         }}
       >
@@ -98,8 +104,18 @@ function Header({ user, setUser }) {
             LOOMEX<small>APPAREL</small>
           </span>
         </Link>
-        <nav className="hidden md:flex gap-10">{links()}</nav>
+        <nav className="hidden lg:flex gap-7">{links()}</nav>
         <div className="flex items-center gap-2">
+          <Link
+            href="/saved"
+            className="savedLink"
+            aria-current={pathname === "/saved" ? "page" : undefined}
+            aria-label={"Saved designs (" + ids.length + ")"}
+            onClick={() => toggle(false)}
+          >
+            <Heart size={21} />
+            {ids.length > 0 && <span>{ids.length}</span>}
+          </Link>
           {user ? (
             <button
               className="account"
@@ -122,7 +138,7 @@ function Header({ user, setUser }) {
           )}
           <button
             ref={trigger}
-            className="md:hidden p-3"
+            className="lg:hidden p-3"
             aria-expanded={open}
             aria-label={open ? "Close menu" : "Open menu"}
             onClick={() => toggle(!open)}
@@ -135,7 +151,7 @@ function Header({ user, setUser }) {
         {open && (
           <motion.nav
             transition={{ duration: reduced ? 0 : 0.2 }}
-            className="mobile md:hidden"
+            className="mobile lg:hidden"
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
@@ -170,8 +186,10 @@ export default function Shell({ children }) {
   return (
     <MotionConfig reducedMotion="user">
       <Session.Provider value={{ user, setUser }}>
-        <Header user={user} setUser={setUser} />
-        {children}
+        <SavedProvider>
+          <Header user={user} setUser={setUser} />
+          {children}
+        </SavedProvider>
       </Session.Provider>
     </MotionConfig>
   );

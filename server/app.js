@@ -1,4 +1,4 @@
-﻿import { User, Product } from "./db.js";
+﻿import { User, Product, Inquiry } from "./db.js";
 import mongoose from "mongoose";
 import express from "express";
 import helmet from "helmet";
@@ -71,6 +71,33 @@ app.get("/api/auth/me", async (req, res) => {
   }
   res.json({ data: await User.findById(id, "name email") });
 });
+app.post(
+  "/api/contact",
+  rateLimit({
+    windowMs: 900000,
+    limit: 5,
+    message: { error: "Please wait 15 minutes before sending more messages." },
+  }),
+  async (req, res) => {
+    const { name, email, message } = req.body || {};
+    if (![name, email, message].every((v) => typeof v === "string" && v.trim()))
+      return fail(res, 400, "Complete all three fields.");
+    const entry = new Inquiry({ name, email, message });
+    try {
+      await entry.save();
+    } catch (err) {
+      if (err instanceof mongoose.Error.ValidationError)
+        return fail(res, 400, "Check your email and message length.");
+      throw err;
+    }
+    res.status(201).json({ data: { received: true } });
+  },
+);
+app.get("/api/products", async (req, res) =>
+  res.json({
+    data: await Product.find({ active: true }).sort({ createdAt: -1 }).lean(),
+  }),
+);
 app.get("/api/products/featured", async (req, res) =>
   res.json({
     data: await Product.find({ active: true })

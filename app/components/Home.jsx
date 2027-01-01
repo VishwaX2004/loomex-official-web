@@ -11,6 +11,8 @@ import {
   Feather,
   PenTool,
 } from "lucide-react";
+import { SaveButton, useSaved } from "./Saved";
+import Link from "next/link";
 import { api } from "./api";
 import {
   isProductImage,
@@ -61,7 +63,7 @@ function Hero() {
             Explore featured <ArrowRight />
           </a>
           <a className="under" href="/#collections">
-            Collections <ArrowUpRight />
+            Collection <ArrowUpRight />
           </a>
         </div>
       </motion.div>
@@ -97,7 +99,9 @@ function Hero() {
 function Card({ p }) {
   const [bad, set] = useState(false);
   return (
-    <article>
+    <article className="relative">
+      {" "}
+      <SaveButton product={p} />
       <div className="photo">
         {p.badge && <span>{p.badge}</span>}
         {isProductImage(p.imageUrls?.[0]) && !bad ? (
@@ -127,7 +131,11 @@ function Card({ p }) {
     </article>
   );
 }
-function Featured() {
+export function Featured({ mode = "home" }) {
+  const { ids } = useSaved(),
+    saved = mode === "saved",
+    home = mode === "home";
+  const [query, search] = useState("");
   const [items, show] = useState(),
     [error, fail] = useState(""),
     [tick, retry] = useState(0);
@@ -139,27 +147,74 @@ function Featured() {
   }, [items, error]);
   useEffect(() => {
     const ctrl = new AbortController();
-    api("/products/featured", null, ctrl.signal)
+    api(home ? "/products/featured" : "/products", null, ctrl.signal)
       .then(show)
       .catch((e) => {
         if (!ctrl.signal.aborted) fail(e.message);
       });
     return () => ctrl.abort();
-  }, [tick]);
+  }, [tick, home]);
+  const visible = items?.filter(
+    (p) =>
+      (!saved || ids.includes(p._id)) &&
+      p.name.toLowerCase().includes(query.trim().toLowerCase()),
+  );
   return (
     <section className="wrap blockspace" id="featured">
-      <div className="label">
-        <i /> The edit
-      </div>
-      <h2>Featured pieces</h2>
-      <p>
-        {items?.some((p) => p.preview)
-          ? "Design previews · Pricing and availability to be announced."
-          : "A closer look at our latest selections."}
-      </p>
-      {items?.length ? (
+      {home ? (
+        <>
+          <div className="label">
+            <i /> The edit
+          </div>
+          <h2>Featured pieces</h2>
+          <p>
+            {items?.some((p) => p.preview)
+              ? "Design previews · Pricing and availability to be announced."
+              : "A closer look at our latest selections."}
+          </p>
+        </>
+      ) : (
+        <>
+          <div className="label">
+            <i /> Loomex Apparel
+          </div>
+          <h1 className="aboutTitle">{saved ? "Saved designs" : "Shop"}</h1>
+          <p>
+            {saved
+              ? "Your picks are saved in this browser."
+              : "Explore the prints. Tap a heart to save a design."}
+          </p>
+          {!saved && (
+            <div className="flex items-center gap-5 mt-6 flex-wrap">
+              <input
+                type="search"
+                className="max-w-md"
+                aria-label="Search designs"
+                placeholder="Search designs"
+                value={query}
+                onChange={(e) => search(e.target.value)}
+              />
+              <span role="status">{visible?.length ?? 0} designs</span>
+            </div>
+          )}
+        </>
+      )}
+      {items?.length && !visible.length ? (
+        <div className="empty">
+          <h3>{saved ? "No saved designs yet" : "No matching designs"}</h3>
+          {saved ? (
+            <Link className="btn" href="/shop">
+              Explore the shop <ArrowRight />
+            </Link>
+          ) : (
+            <button className="under" onClick={() => search("")}>
+              Clear search
+            </button>
+          )}
+        </div>
+      ) : visible?.length ? (
         <div className="grid grid-cols-1 min-[500px]:grid-cols-2 lg:grid-cols-3 gap-6 mt-9">
-          {items.map((p) => (
+          {visible.map((p) => (
             <Card key={p._id} p={p} />
           ))}
         </div>
@@ -183,7 +238,7 @@ function Featured() {
             <>
               <h3>Products coming soon</h3>
               <a className="under" href="/#collections">
-                Preview collections <ArrowRight />
+                Preview collection <ArrowRight />
               </a>
             </>
           ) : (
@@ -230,7 +285,7 @@ export default function Home() {
           <div className="label">
             <i /> Concept previews
           </div>
-          <h2>Collections</h2>
+          <h2>Collection</h2>
           <div className="grid md:grid-cols-3 gap-5 mt-9">
             {[
               [12, "Ryu", "Myth & legend"],

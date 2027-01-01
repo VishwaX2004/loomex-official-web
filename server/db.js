@@ -71,3 +71,18 @@ const schema = new mongoose.Schema(
 );
 schema.index({ active: 1, createdAt: -1 });
 export const Product = mongoose.model("Product", schema);
+export const Inquiry = mongoose.model(
+  "Inquiry",
+  new mongoose.Schema(
+    {
+      name: { ...label, maxLength: 100 },
+      email: {
+        ...label,
+        maxLength: 254,
+        validate: (v) => validator.isEmail(v),
+      },
+      message: { ...label, maxLength: 1500 },
+    },
+    { timestamps: true },
+  ),
+);

@@ -1,6 +1,6 @@
 ﻿# Loomex Apparel | Phase 1
 
-Next.js App Router, React, Tailwind and Motion in app/. Routes are app/page.jsx and app/login/page.jsx. The shared app/layout.jsx wraps both pages. In app/components, Shell.jsx owns navigation and the session. Home.jsx contains the carousel, cards and collections. Login.jsx handles the form. Public assets are in public. Replace Art with a model viewer only when real models exist. The current mockups are flat front and back images.
+Next.js App Router, React, Tailwind and Motion in app/. Routes are app/page.jsx and app/login/page.jsx. The /shop and /saved pages use GET /api/products for all active designs. Hearts store product IDs in browser local storage. /about presents the brand and artwork. The shared app/layout.jsx wraps both pages. In app/components, Shell.jsx owns navigation and the session. Home.jsx contains the carousel, cards and collections. Login.jsx handles the form. Public assets are in public. Replace Art with a model viewer only when real models exist. The current mockups are flat front and back images.
 
 server/app.js contains the Express routes and protections. db.js loads the single root .env and defines the Mongoose models. server.js starts the API and retries failed initial connections. user.js creates development accounts. catalog.js imports the ten supplied previews. test.js runs against an isolated temporary MongoDB.
 
@@ -57,3 +57,6 @@ GET /api/health reports database readiness and the logo URL. GET /api/products/f
 For database errors check the Vault path or URI, IP access, DNS and database permissions. For 403 check origin, scheme and port. For 429 wait 15 minutes. If a port is occupied check for an existing dev process before starting another. For missing images verify capitalization, public reads and direct URL access. Keep credentials out of logs, screenshots and source archives.
 
 
+
+
+The /contact form posts to /api/contact. Review messages in the inquiries collection of the configured MongoDB database. No email notifications are sent.

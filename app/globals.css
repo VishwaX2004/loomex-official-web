@@ -499,3 +499,70 @@ input {
     font-size: min(7.95vw, 14vh);
   }
 }
+.savedLink,
+.saveDesign {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  position: relative;
+  color: var(--navy);
+  border-radius: 50%;
+}
+.savedLink:hover,
+.savedLink[aria-current],
+.saveDesign:hover {
+  background: var(--mist);
+}
+.savedLink span {
+  position: absolute;
+  right: 0;
+  top: 0;
+  background: var(--navy);
+  color: white;
+  font-size: 11px;
+  border-radius: 20px;
+  min-width: 18px;
+  text-align: center;
+}
+.saveDesign {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  background: white;
+  box-shadow: 0 3px 16px #0c15261c;
+  z-index: 2;
+}
+.aboutTitle {
+  font-size: clamp(44px, 7vw, 106px);
+}
+.mobile {
+  max-height: calc(100dvh - 85px);
+  overflow-y: auto;
+}
+@media (max-width: 410px) {
+  .bar.wrap {
+    width: 96%;
+  }
+  .bar > div {
+    gap: 0;
+  }
+  .bar .account {
+    padding: 0 9px;
+  }
+  .bar .account svg {
+    display: none;
+  }
+  .bar .brand small {
+    letter-spacing: 0.4em;
+  }
+  .bar .brand {
+    font-size: 15px;
+  }
+  .bar .brand img {
+    width: 36px;
+  }
+  .bar button {
+    padding: 6px;
+  }
+}

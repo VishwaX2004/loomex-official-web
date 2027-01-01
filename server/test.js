@@ -27,6 +27,22 @@ try {
       },
       body: JSON.stringify(body),
     });
+  const inquiry = {
+    name: "Test",
+    email: "test@example.org",
+    message: "Design question",
+  };
+  assert.equal(
+    (await request("contact", { ...inquiry, message: " " })).status,
+    400,
+  );
+  assert.equal(
+    (await request("contact", { ...inquiry, email: "bad" })).status,
+    400,
+  );
+  assert.equal((await request("contact", inquiry)).status, 201);
+  assert.equal(await mongoose.model("Inquiry").countDocuments(), 1);
+  console.log("Contact validation and storage passed");
   const products = async () =>
     (await (await request("products/featured")).json()).data;
   assert.deepEqual(await products(), []);
