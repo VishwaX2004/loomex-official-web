@@ -1,10 +1,13 @@
 ﻿"use client";
 import { useState, useEffect, useLayoutEffect } from "react";
 
-import { motion } from "motion/react";
+import Studio from "./Studio";
+import { motion, useReducedMotion } from "motion/react";
 import {
   ArrowRight,
   ArrowLeft,
+  Pause,
+  Play,
   ArrowUpRight,
   Shirt,
   ScanLine,
@@ -23,6 +26,8 @@ const looks = [
   [0, "After Dusk"],
   [6, "High Tide"],
   [7, "Black Sakura"],
+  [8, "Koi Current"],
+  [1, "Azure Phantom"],
 ];
 export function Art({ item: [, title], lazy = false }) {
   return (
@@ -38,7 +43,28 @@ export function Art({ item: [, title], lazy = false }) {
   );
 }
 function Hero() {
-  const [i, set] = useState(0);
+  const [[i, direction], set] = useState([0, 1]);
+  const reduced = useReducedMotion();
+  const [override, setOverride] = useState(null);
+  const playing = override ?? !reduced;
+  useEffect(() => {
+    if (!playing) return;
+    const timer = window.setTimeout(() => step(1), 5000);
+    return () => window.clearTimeout(timer);
+  }, [i, playing]);
+  useEffect(() => {
+    const next = new Image();
+    const url = productImage(looks[(i + 1) % looks.length][1]);
+    next.sizes = "(max-width:900px) 85vw, 49vw";
+    next.srcset = responsiveSet(url);
+    next.src = url;
+  }, [i]);
+  function step(delta) {
+    set(([current]) => [
+      (current + delta + looks.length) % looks.length,
+      delta,
+    ]);
+  }
   return (
     <section className="wrap hero">
       <motion.div
@@ -50,9 +76,9 @@ function Hero() {
           <i /> Graphic streetwear
         </div>
         <h1>
-          Quiet front.
+          <span>Quiet front.</span>
           <br />
-          Loud back.
+          <span>Loud back.</span>
         </h1>
         <p>
           Clean lines up front. Japanese-inspired artwork on the back. Graphic
@@ -67,28 +93,31 @@ function Hero() {
           </a>
         </div>
       </motion.div>
-      <figure>
-        <div className="stage">
-          <motion.div
-            key={i}
-            initial={{ opacity: 0, y: 15, rotate: -2 }}
-            animate={{ opacity: 1, y: 0, rotate: 0 }}
-            transition={{ duration: 0.55 }}
-          >
-            <Art item={looks[i]} />
-          </motion.div>
-        </div>
+      <figure aria-label="Graphic tee showcase" aria-roledescription="carousel">
+        <Studio
+          title={looks[i][1]}
+          index={i}
+          direction={direction}
+          step={step}
+        />
         <figcaption className="flex items-center gap-3">
-          <span className="label" aria-live="polite">
-            0{i + 1} / 03 &nbsp; {looks[i][1]}
+          <span className="label" aria-live={playing ? "off" : "polite"}>
+            0{i + 1} / {String(looks.length).padStart(2, "0")} &nbsp;{" "}
+            {looks[i][1]}
           </span>
           <span className="track">
-            <b style={{ width: ((i + 1) * 100) / 3 + "%" }} />
+            <b style={{ width: ((i + 1) * 100) / looks.length + "%" }} />
           </span>
-          <button aria-label="Previous design" onClick={() => set((i + 2) % 3)}>
+          <button
+            aria-label={playing ? "Pause slideshow" : "Play slideshow"}
+            onClick={() => setOverride(!playing)}
+          >
+            {playing ? <Pause /> : <Play />}
+          </button>
+          <button aria-label="Previous design" onClick={() => step(-1)}>
             <ArrowLeft />
           </button>
-          <button aria-label="Next design" onClick={() => set((i + 1) % 3)}>
+          <button aria-label="Next design" onClick={() => step(1)}>
             <ArrowRight />
           </button>
         </figcaption>
@@ -340,10 +369,6 @@ export default function Home() {
           </div>
         </section>
       </main>
-      <footer className="wrap flex justify-between py-8">
-        <strong>LOOMEX APPAREL</strong>
-        <a href="#top">Back to top ↑</a>
-      </footer>
     </>
   );
 }

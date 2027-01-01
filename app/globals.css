@@ -159,8 +159,8 @@ figure button svg {
   display: grid;
   grid-template-columns: 43% 57%;
   align-items: center;
-  padding: clamp(60px, 6vw, 100px) 0;
-  min-height: min(760px, 81svh);
+  padding: clamp(16px, 4svh, 48px) 0;
+  min-height: calc(100svh - 85px);
 }
 .label,
 small {
@@ -199,14 +199,14 @@ p {
   line-height: 1.7;
 }
 .hero p {
-  max-width: min(390px, 92%);
+  max-width: min(360px, 92%);
   font-size: clamp(15px, 1.19vw, 18px);
 }
 .actions {
   margin-top: 34px;
 }
 .hero figcaption {
-  margin: 32px 2% 0;
+  margin: 16px 2% 0;
 }
 .track {
   height: 2px;
@@ -484,21 +484,6 @@ input {
   }
 }
 
-@media (min-width: 901px) and (max-height: 820px) {
-  .hero {
-    padding: 36px 0;
-  }
-  .hero figure {
-    width: min(100%, 110vh);
-    justify-self: center;
-  }
-  .hero figcaption {
-    margin-top: 18px;
-  }
-  .hero h1 {
-    font-size: min(7.95vw, 14vh);
-  }
-}
 .savedLink,
 .saveDesign {
   display: grid;
@@ -566,3 +551,147 @@ input {
     padding: 6px;
   }
 }
+main:has(.hero) {
+  overflow-x: clip;
+}
+.hero h1 {
+  perspective: 850px;
+}
+.hero h1 span {
+  display: inline-block;
+  transform-origin: 50% 90%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero h1 span {
+    animation: lineRise 0.7s cubic-bezier(0.2, 0.76, 0.23, 1) both;
+  }
+  .hero h1 span:last-child {
+    animation-delay: 0.11s;
+  }
+  @keyframes lineRise {
+    from {
+      transform: translateY(15px) rotateX(-48deg);
+      opacity: 0;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+}
+@media (max-width: 440px) {
+  .hero figcaption {
+    display: grid;
+    grid-template-columns: 1fr repeat(3, 44px);
+    gap: 4px;
+  }
+  .hero figcaption .track {
+    display: none;
+  }
+  .hero figcaption .label {
+    letter-spacing: 0.04em;
+  }
+}
+@media (min-width: 901px) {
+  .hero {
+    width: min(80%, 1160px);
+  }
+  .hero figure {
+    width: min(100%, max(340px, calc(125svh - 204px)));
+    justify-self: center;
+  }
+  .hero h1 {
+    font-size: min(7.1vw, 102px, 14svh);
+    margin: clamp(12px, 3svh, 25px) 0;
+  }
+}
+@media (max-width: 900px) {
+  .hero {
+    min-height: calc(100svh - 85px);
+    align-content: center;
+    gap: clamp(12px, 2svh, 24px);
+    padding: clamp(12px, 2.5svh, 30px) 0;
+  }
+  .hero h1 {
+    margin: clamp(9px, 1.7svh, 16px) 0;
+    font-size: min(15vw, 8svh, 78px);
+  }
+  .hero figure {
+    max-width: min(530px, calc(80svh - 255px));
+  }
+  .hero figcaption {
+    margin-top: 8px;
+  }
+  .hero .actions {
+    margin-top: clamp(10px, 2svh, 18px);
+  }
+  .hero p {
+    line-height: 1.45;
+  }
+}
+@media (max-width: 767px) {
+  .hero {
+    min-height: calc(100svh - 71px);
+  }
+}
+@media (max-height: 740px) {
+  .hero .btn {
+    min-height: 44px;
+  }
+  .hero .actions {
+    margin-top: 10px;
+  }
+  .hero p {
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .hero h1 {
+    margin: 9px 0;
+  }
+}
+@media (max-width: 900px) and (max-height: 660px) {
+  .hero > div > .label {
+    display: none;
+  }
+  .hero figure {
+    max-width: min(100%, max(218px, calc(100svh - 332px)));
+  }
+  .hero figcaption {
+    display: grid;
+    grid-template-columns: 1fr repeat(3, 44px);
+    gap: 4px;
+  }
+  .hero .track {
+    display: none;
+  }
+  .hero figcaption .label {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+}
+@media (max-width: 900px) and (min-width: 560px) and (max-height: 810px) {
+  .hero {
+    grid-template-columns: 46% 54%;
+    gap: 0;
+  }
+  .hero h1 {
+    font-size: min(8vw, 13svh);
+  }
+  .hero figure {
+    max-width: min(100%, max(232px, calc(128svh - 200px)));
+  }
+  .hero .actions {
+    gap: 6px;
+  }
+  .hero .actions a {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+  .hero .actions svg {
+    display: none;
+  }
+  .hero p {
+    max-width: 95%;
+  }
+}
+

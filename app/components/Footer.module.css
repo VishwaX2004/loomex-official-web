@@ -1,0 +1,152 @@
+﻿.footer {
+  background: var(--navy);
+  color: white;
+  border-top: 1px solid #ffffff30;
+}
+.columns {
+  display: grid;
+  grid-template-columns: 1.5fr 0.8fr 0.9fr 1.25fr;
+  gap: 32px;
+  padding: 58px 0 42px;
+}
+.footer h2 {
+  font:
+    800 11px Manrope,
+    sans-serif;
+  letter-spacing: 0.17em;
+  color: #abb9d0;
+  margin: 0 0 14px;
+}
+.footer a,
+.socials a,
+.direct a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  width: fit-content;
+}
+.footer a:hover,
+.socials a:hover,
+.direct a:hover {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.identity img {
+  margin: -20px 0 0 -14px;
+}
+.identity p,
+.bottom {
+  color: #c2cdde;
+  font-weight: 500;
+  max-width: 225px;
+}
+.bottom {
+  max-width: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid #ffffff30;
+  padding: 17px 0;
+  font-size: 13px;
+}
+.direct a {
+  gap: 14px;
+  padding: 9px 0;
+  font-size: 14px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.direct svg {
+  flex-shrink: 0;
+}
+.direct small {
+  color: inherit;
+  opacity: 0.78;
+  font-size: 10px;
+  margin-bottom: 3px;
+}
+.socials a {
+  font-weight: 700;
+  font-size: 14px;
+}
+.contact {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6vw;
+  align-items: center;
+  padding: clamp(42px, 6vw, 98px) 0;
+}
+.contact h1 {
+  font-size: clamp(48px, 6.4vw, 100px);
+}
+.contact p {
+  max-width: 465px;
+}
+.contact .direct {
+  margin: 24px 0 18px;
+  border-block: 1px solid var(--line);
+  padding: 12px 0;
+}
+.contact .direct svg {
+  background: var(--navy);
+  color: white;
+  padding: 11px;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+}
+.contact .socials {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+.formBox {
+  padding: clamp(22px, 3.2vw, 52px);
+  border-radius: 20px;
+  background: var(--mist);
+  border: 1px solid var(--line);
+  box-shadow: 0 18px 40px #0c152609;
+}
+.formBox input,
+.formBox textarea {
+  background: white;
+}
+.formBox label:first-child {
+  margin-top: 0;
+}
+@media (max-width: 950px) {
+  .columns {
+    grid-template-columns: 1fr 1fr;
+  }
+  .contact {
+    gap: 30px;
+  }
+}
+@media (max-width: 767px) {
+  .contact {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .identity,
+  .reach {
+    grid-column: 1/-1;
+  }
+  .columns {
+    padding: 38px 0 26px;
+    gap: 26px;
+  }
+  .identity p {
+    max-width: 100%;
+  }
+  .footer a,
+  .socials a {
+    min-height: 44px;
+  }
+  .contact .socials {
+    gap: 0 14px;
+  }
+  .socials a {
+    font-size: 13px;
+    gap: 4px;
+  }
+}
