@@ -105,6 +105,59 @@ app.get("/api/products/featured", async (req, res) =>
       .limit(12),
   }),
 );
+let userIndexes;
+function startSession(res, user) {
+  res
+    .cookie(cookie, jwt.sign({ sub: user.id }, key, { expiresIn: "2h" }), {
+      ...options,
+      maxAge: 7200000,
+    })
+    .json({ data: { name: user.name, email: user.email } });
+}
+app.post(
+  "/api/auth/register",
+  rateLimit({
+    windowMs: 900000,
+    limit: 6,
+    message: { error: "Try again in 15 minutes." },
+  }),
+  async (req, res) => {
+    const { name, email, password } = req.body || {};
+    if (typeof name !== "string" || !name.trim() || name.trim().length > 80)
+      return fail(res, 400, "Enter your name.");
+    if (
+      typeof email !== "string" ||
+      email.trim().length > 180 ||
+      !validator.isEmail(email.trim())
+    )
+      return fail(res, 400, "Enter a valid email address.");
+    if (
+      typeof password !== "string" ||
+      [...password].length < 12 ||
+      !password.trim() ||
+      Buffer.byteLength(password) > 72
+    )
+      return fail(res, 400, "Use at least 12 characters and up to 72 bytes.");
+    const passwordHash = await bcrypt.hash(password, 12);
+    try {
+      userIndexes ??= User.createIndexes().catch((err) => {
+        userIndexes = undefined;
+        throw err;
+      });
+      await userIndexes;
+      const user = await User.create({
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
+        passwordHash,
+      });
+      startSession(res.status(201), user);
+    } catch (err) {
+      if (err.code === 11000)
+        return fail(res, 409, "Try logging in or use another email.");
+      throw err;
+    }
+  },
+);
 app.post(
   "/api/auth/login",
   rateLimit({
@@ -128,12 +181,7 @@ app.post(
     }).select("+passwordHash");
     const match = await bcrypt.compare(password, user?.passwordHash || dummy);
     if (!match || !user) return fail(res, 401, "Incorrect email or password.");
-    res
-      .cookie(cookie, jwt.sign({ sub: user.id }, key, { expiresIn: "2h" }), {
-        ...options,
-        maxAge: 7200000,
-      })
-      .json({ data: { name: user.name, email: user.email } });
+    startSession(res, user);
   },
 );
 app.use("/api", (req, res) => fail(res, 404, "Unknown endpoint"));

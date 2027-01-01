@@ -8,6 +8,22 @@ export const metadata = {
 export default function Layout({ children }) {
   return (
     <html lang="en" data-scroll-behavior="smooth">
+      <head>
+        {/* Disable native position restoration before the browser lays out the home page. */}
+        <script dangerouslySetInnerHTML={{ __html: `
+          if (location.pathname === "/" && performance.getEntriesByType("navigation")[0]?.type === "reload") {
+            const previous = history.scrollRestoration;
+            history.scrollRestoration = "manual";
+            if (location.hash) history.replaceState(history.state, "", location.pathname + location.search);
+            window.addEventListener("pageshow", () => {
+              requestAnimationFrame(() => {
+                window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+                history.scrollRestoration = previous;
+              });
+            }, { once: true });
+          }
+        ` }} />
+      </head>
       <body id="top">
         <Shell>{children}</Shell>
         <Footer />

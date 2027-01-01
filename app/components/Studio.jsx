@@ -27,14 +27,19 @@ export default function Studio({ title, index, direction, step }) {
   return (
     <motion.div
       className={styles.stage}
+      style={step ? undefined : { cursor: "default", touchAction: "auto" }}
       onPointerMove={follow}
       onPointerLeave={settle}
       onPointerCancel={settle}
-      onPanEnd={(_, info) => {
-        const { x, y } = info.offset;
-        if (Math.abs(x) > 42 && Math.abs(x) > Math.abs(y) * 1.35)
-          step(x < 0 ? 1 : -1);
-      }}
+      onPanEnd={
+        step
+          ? (_, info) => {
+              const { x, y } = info.offset;
+              if (Math.abs(x) > 42 && Math.abs(x) > Math.abs(y) * 1.35)
+                step(x < 0 ? 1 : -1);
+            }
+          : undefined
+      }
     >
       <div className={styles.halo} aria-hidden="true" />
       <div className={styles.floor} aria-hidden="true" />

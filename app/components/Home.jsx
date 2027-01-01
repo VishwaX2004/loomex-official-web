@@ -125,17 +125,37 @@ function Hero() {
     </section>
   );
 }
-function Card({ p }) {
+const gridClass =
+  "grid grid-cols-1 min-[500px]:grid-cols-2 lg:grid-cols-3 gap-6 mt-9";
+function LoadingPieces() {
+  return (
+    <div role="status" className={gridClass}>
+      <span className="sr-only">Loading pieces...</span>
+      {[0, 1, 2].map((i) => (
+        <div key={i} aria-hidden="true" className="piecePlaceholder">
+          <div className="photo">
+            <Shirt size={42} strokeWidth={1} />
+          </div>
+          <div />
+          <div />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Card({ p, index }) {
   const [bad, set] = useState(false);
   return (
-    <article className="relative">
-      {" "}
+    <Reveal as={motion.article} index={index} className="relative">
       <SaveButton product={p} />
       <div className="photo">
         {p.badge && <span>{p.badge}</span>}
         {isProductImage(p.imageUrls?.[0]) && !bad ? (
           <img
             loading="lazy"
+            className="pieceImage"
+            onLoad={(e) => e.currentTarget.classList.add("loaded")}
             srcSet={responsiveSet(p.imageUrls[0])}
             sizes="(max-width:500px) 95vw, 45vw"
             src={p.imageUrls[0]}
@@ -157,7 +177,7 @@ function Card({ p }) {
             style: "currency",
             currency: p.currency,
           }).format(p.price)}
-    </article>
+    </Reveal>
   );
 }
 export function Featured({ mode = "home" }) {
@@ -228,7 +248,9 @@ export function Featured({ mode = "home" }) {
           )}
         </>
       )}
-      {items?.length && !visible.length ? (
+      {!items && !error ? (
+        <LoadingPieces />
+      ) : items?.length && !visible.length ? (
         <div className="empty">
           <h3>{saved ? "No saved designs yet" : "No matching designs"}</h3>
           {saved ? (
@@ -242,9 +264,9 @@ export function Featured({ mode = "home" }) {
           )}
         </div>
       ) : visible?.length ? (
-        <div className="grid grid-cols-1 min-[500px]:grid-cols-2 lg:grid-cols-3 gap-6 mt-9">
-          {visible.map((p) => (
-            <Card key={p._id} p={p} />
+        <div className={gridClass}>
+          {visible.map((p, index) => (
+            <Card index={index} key={p._id} p={p} />
           ))}
         </div>
       ) : (
@@ -263,31 +285,38 @@ export function Featured({ mode = "home" }) {
                 Try again
               </button>
             </>
-          ) : items ? (
+          ) : (
             <>
               <h3>Products coming soon</h3>
               <a className="under" href="/#collections">
                 Preview collection <ArrowRight />
               </a>
             </>
-          ) : (
-            "Loading pieces…"
           )}
         </div>
       )}
     </section>
   );
 }
-function Reveal({ children }) {
+function Reveal({ children, as: Element = motion.div, index = 0, className }) {
+  const reduced = useReducedMotion();
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ duration: 0.4 }}
+    <Element
+      className={className}
+      initial={
+        reduced ? false : { opacity: 0.12, y: 24, rotateX: 7, scale: 0.975 }
+      }
+      style={{ transformPerspective: 1000 }}
+      whileInView={{ opacity: 1, y: 0, rotateX: 0, scale: 1 }}
+      viewport={{ once: true, margin: "0px 0px 36px 0px" }}
+      transition={{
+        duration: reduced ? 0 : 0.68,
+        delay: reduced ? 0 : (index % 3) * 0.075,
+        ease: [0.2, 0.75, 0.25, 1],
+      }}
     >
       {children}
-    </motion.div>
+    </Element>
   );
 }
 export default function Home() {
@@ -321,7 +350,7 @@ export default function Home() {
               [13, "Tsuru", "In flight"],
               [11, "Ronin", "After dark"],
             ].map(([id, title, name], i) => (
-              <Reveal key={id}>
+              <Reveal key={id} index={i}>
                 <figure className="tile">
                   <Art item={[id, title]} lazy />
                   <figcaption>

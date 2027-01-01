@@ -2,7 +2,7 @@
 import { randomBytes } from "node:crypto";
 import assert from "node:assert/strict";
 import mongoose from "mongoose";
-import bcrypt from "bcrypt";
+
 const db = await MongoMemoryServer.create();
 Object.assign(process.env, {
   MONGODB_URI_FILE: "",
@@ -51,11 +51,34 @@ try {
   assert.equal((await products()).length, 1);
   const email = "test@example.org",
     password = randomBytes(20).toString("hex");
-  await User.create({
-    name: "Test",
-    email,
-    passwordHash: await bcrypt.hash(password, 12),
-  });
+  const registration = { name: "Test", email, password };
+  const register = "auth/register";
+  assert.equal(
+    (await request(register, { ...registration, password: "short" })).status,
+    400,
+  );
+  assert.equal(
+    (await request(register, { ...registration, name: " " })).status,
+    400,
+  );
+  assert.equal(
+    (
+      await request(register, registration, {
+        origin: "https://invalid.example",
+      })
+    ).status,
+    403,
+  );
+  const created = await request(register, registration);
+  assert.equal(created.status, 201);
+  assert.match(created.headers.get("set-cookie"), /HttpOnly.*SameSite=Strict/);
+  assert.deepEqual((await created.json()).data, { name: "Test", email });
+  assert.equal(
+    (await request(register, { ...registration, email: email.toUpperCase() }))
+      .status,
+    409,
+  );
+  console.log("Registration and duplicate prevention passed");
   const login = "auth/login";
   assert.equal(
     (await request(login, {}, { origin: "https://invalid.example" })).status,
