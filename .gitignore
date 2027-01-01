@@ -1,0 +1,13 @@
+﻿.env
+.env.*
+!.env.example
+node_modules/
+dist/
+.mongo/
+sources/
+*.log
+*.zip
+prep.cjs
+
+
+.next/

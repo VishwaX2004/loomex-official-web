@@ -1,0 +1,178 @@
+﻿"use client";
+import { useState, useEffect, useRef } from "react";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { createContext } from "react";
+import { MotionConfig } from "motion/react";
+export const Session = createContext(null);
+import { UserRound, Menu, X, LogOut } from "lucide-react";
+import { motion, AnimatePresence, useReducedMotion } from "motion/react";
+import { api } from "./api";
+
+function Header({ user, setUser }) {
+  const [open, toggle] = useState(false),
+    [shadow, scroll] = useState(false),
+    [logo, setLogo] = useState("/logo.png"),
+    [error, setError] = useState("");
+  const reduced = useReducedMotion(),
+    pathname = usePathname(),
+    [hash, setHash] = useState(""),
+    trigger = useRef();
+  useEffect(() => {
+    api("/health")
+      .then((d) => d.logo && setLogo(d.logo))
+      .catch(() => {});
+    const update = () => scroll(window.scrollY > 5);
+    update();
+    window.addEventListener("scroll", update);
+    return () => window.removeEventListener("scroll", update);
+  }, []);
+  useEffect(() => {
+    toggle(false);
+    const sync = () => setHash(window.location.hash);
+    sync();
+    window.addEventListener("popstate", sync);
+    window.addEventListener("hashchange", sync);
+    return () => {
+      window.removeEventListener("popstate", sync);
+      window.removeEventListener("hashchange", sync);
+    };
+  }, [pathname]);
+  const links = () =>
+    [
+      ["/", "Home"],
+      ["/#featured", "Featured"],
+      ["/#collections", "Collections"],
+    ].map(([to, label]) => (
+      <Link
+        key={to}
+        href={to}
+        aria-current={pathname + hash === to ? "page" : undefined}
+        onClick={() => {
+          toggle(false);
+          setHash(to.slice(1));
+          if (to === "/" && pathname === "/") window.scrollTo({ top: 0 });
+        }}
+      >
+        {label}
+      </Link>
+    ));
+  async function logout() {
+    try {
+      await api("/auth/logout", {});
+      setUser(null);
+      setError("");
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+  return (
+    <header
+      className={shadow ? "raised" : ""}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          toggle(false);
+          trigger.current.focus();
+        }
+      }}
+    >
+      <div className="wrap bar flex items-center justify-between">
+        <Link
+          href="/"
+          onClick={() => {
+            toggle(false);
+            setHash("");
+            window.scrollTo({ top: 0 });
+          }}
+          className="brand flex items-center gap-3"
+        >
+          <img
+            width="54"
+            height="54"
+            src={logo}
+            onError={() => setLogo("/logo.png")}
+            alt=""
+          />
+          <span>
+            LOOMEX<small>APPAREL</small>
+          </span>
+        </Link>
+        <nav className="hidden md:flex gap-10">{links()}</nav>
+        <div className="flex items-center gap-2">
+          {user ? (
+            <button
+              className="account"
+              onClick={logout}
+              aria-label={"Log out " + user.name}
+            >
+              <span className="truncate max-w-20">{user.name}</span>
+              <LogOut size={17} />
+              Log out
+            </button>
+          ) : (
+            <Link
+              className="account"
+              aria-current={pathname === "/login" ? "page" : undefined}
+              href="/login"
+            >
+              <UserRound size={17} />
+              Log in
+            </Link>
+          )}
+          <button
+            ref={trigger}
+            className="md:hidden p-3"
+            aria-expanded={open}
+            aria-label={open ? "Close menu" : "Open menu"}
+            onClick={() => toggle(!open)}
+          >
+            {open ? <X /> : <Menu />}
+          </button>
+        </div>
+      </div>
+      <AnimatePresence>
+        {open && (
+          <motion.nav
+            transition={{ duration: reduced ? 0 : 0.2 }}
+            className="mobile md:hidden"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+          >
+            {links()}
+          </motion.nav>
+        )}
+      </AnimatePresence>
+      {error && <p role="alert">{error}</p>}
+    </header>
+  );
+}
+export default function Shell({ children }) {
+  const [user, setUser] = useState(undefined);
+  useEffect(() => {
+    let live = true;
+    const check = () =>
+      api("/auth/me")
+        .then((u) => {
+          if (live) setUser(u);
+        })
+        .catch(() => {
+          if (live) setUser(null);
+        });
+    check();
+    window.addEventListener("focus", check);
+    return () => {
+      live = false;
+      window.removeEventListener("focus", check);
+    };
+  }, []);
+  return (
+    <MotionConfig reducedMotion="user">
+      <Session.Provider value={{ user, setUser }}>
+        <Header user={user} setUser={setUser} />
+        {children}
+      </Session.Provider>
+    </MotionConfig>
+  );
+}

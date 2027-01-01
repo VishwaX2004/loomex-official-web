@@ -1,0 +1,73 @@
+import { isProductImage } from "../app/productImages.js";
+import { readFileSync } from "node:fs";
+import dotenv from "dotenv";
+import { fileURLToPath } from "node:url";
+import mongoose from "mongoose";
+import validator from "validator";
+dotenv.config({
+  path: fileURLToPath(new URL("../.env", import.meta.url)),
+  quiet: true,
+});
+mongoose.set("bufferCommands", false);
+export const connect = () =>
+  mongoose.connect(
+    process.env.MONGODB_URI_FILE
+      ? readFileSync(process.env.MONGODB_URI_FILE, "utf8").trim()
+      : process.env.MONGODB_URI,
+    {
+      ...(process.env.MONGODB_URI_FILE ? { dbName: "loomex" } : {}),
+      serverSelectionTimeoutMS: 3500,
+    },
+  );
+const label = { type: String, trim: true, required: true, maxLength: 180 };
+export const User = mongoose.model(
+  "User",
+  new mongoose.Schema(
+    {
+      name: label,
+      email: {
+        ...label,
+        lowercase: true,
+        unique: true,
+        validate: (v) => validator.isEmail(v),
+      },
+      passwordHash: { type: String, required: true, select: false },
+    },
+    { timestamps: true },
+  ),
+);
+const schema = new mongoose.Schema(
+  {
+    name: label,
+    description: { type: String, maxLength: 4000 },
+    category: label,
+    preview: { type: Boolean, default: false },
+    price: {
+      type: Number,
+      min: 0,
+      required: function () {
+        return !this.preview;
+      },
+      validate: Number.isFinite,
+    },
+    currency: {
+      type: String,
+      uppercase: true,
+      required: function () {
+        return !this.preview;
+      },
+      match: /^[A-Z]{3}$/,
+    },
+    imageUrls: [
+      {
+        type: String,
+        validate: isProductImage,
+      },
+    ],
+    badge: { type: String, maxLength: 30 },
+    active: { type: Boolean, default: false },
+  },
+  { timestamps: true },
+);
+schema.index({ active: 1, createdAt: -1 });
+export const Product = mongoose.model("Product", schema);

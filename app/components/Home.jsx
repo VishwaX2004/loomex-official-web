@@ -1,0 +1,294 @@
+﻿"use client";
+import { useState, useEffect, useLayoutEffect } from "react";
+
+import { motion } from "motion/react";
+import {
+  ArrowRight,
+  ArrowLeft,
+  ArrowUpRight,
+  Shirt,
+  ScanLine,
+  Feather,
+  PenTool,
+} from "lucide-react";
+import { api } from "./api";
+import {
+  isProductImage,
+  productImage,
+  responsiveSet,
+} from "../productImages.js";
+const looks = [
+  [0, "After Dusk"],
+  [6, "High Tide"],
+  [7, "Black Sakura"],
+];
+export function Art({ item: [, title], lazy = false }) {
+  return (
+    <img
+      src={productImage(title)}
+      srcSet={responsiveSet(productImage(title))}
+      sizes="(max-width: 800px) 100vw, 56vw"
+      width="1536"
+      height="1024"
+      alt={title + " tee mockup, front and back"}
+      loading={lazy ? "lazy" : "eager"}
+    />
+  );
+}
+function Hero() {
+  const [i, set] = useState(0);
+  return (
+    <section className="wrap hero">
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+      >
+        <div className="label">
+          <i /> Graphic streetwear
+        </div>
+        <h1>
+          Quiet front.
+          <br />
+          Loud back.
+        </h1>
+        <p>
+          Clean lines up front. Japanese-inspired artwork on the back. Graphic
+          tees that tell a story as you walk away.
+        </p>
+        <div className="actions flex flex-wrap items-center gap-6">
+          <a className="btn" href="/#featured">
+            Explore featured <ArrowRight />
+          </a>
+          <a className="under" href="/#collections">
+            Collections <ArrowUpRight />
+          </a>
+        </div>
+      </motion.div>
+      <figure>
+        <div className="stage">
+          <motion.div
+            key={i}
+            initial={{ opacity: 0, y: 15, rotate: -2 }}
+            animate={{ opacity: 1, y: 0, rotate: 0 }}
+            transition={{ duration: 0.55 }}
+          >
+            <Art item={looks[i]} />
+          </motion.div>
+        </div>
+        <figcaption className="flex items-center gap-3">
+          <span className="label" aria-live="polite">
+            0{i + 1} / 03 &nbsp; {looks[i][1]}
+          </span>
+          <span className="track">
+            <b style={{ width: ((i + 1) * 100) / 3 + "%" }} />
+          </span>
+          <button aria-label="Previous design" onClick={() => set((i + 2) % 3)}>
+            <ArrowLeft />
+          </button>
+          <button aria-label="Next design" onClick={() => set((i + 1) % 3)}>
+            <ArrowRight />
+          </button>
+        </figcaption>
+      </figure>
+    </section>
+  );
+}
+function Card({ p }) {
+  const [bad, set] = useState(false);
+  return (
+    <article>
+      <div className="photo">
+        {p.badge && <span>{p.badge}</span>}
+        {isProductImage(p.imageUrls?.[0]) && !bad ? (
+          <img
+            loading="lazy"
+            srcSet={responsiveSet(p.imageUrls[0])}
+            sizes="(max-width:500px) 95vw, 45vw"
+            src={p.imageUrls[0]}
+            alt={p.name}
+            onError={() => set(true)}
+          />
+        ) : (
+          <Shirt aria-label="Image unavailable" />
+        )}
+      </div>
+      <p>
+        {p.category}
+        {p.preview ? " / Preview" : ""}
+      </p>
+      <h3>{p.name}</h3>
+      {p.preview || p.price == null || !/^[A-Z]{3}$/.test(p.currency)
+        ? null
+        : new Intl.NumberFormat("en", {
+            style: "currency",
+            currency: p.currency,
+          }).format(p.price)}
+    </article>
+  );
+}
+function Featured() {
+  const [items, show] = useState(),
+    [error, fail] = useState(""),
+    [tick, retry] = useState(0);
+  useLayoutEffect(() => {
+    if ((items || error) && location.hash === "#collections")
+      document
+        .getElementById("collections")
+        ?.scrollIntoView({ behavior: "instant" });
+  }, [items, error]);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    api("/products/featured", null, ctrl.signal)
+      .then(show)
+      .catch((e) => {
+        if (!ctrl.signal.aborted) fail(e.message);
+      });
+    return () => ctrl.abort();
+  }, [tick]);
+  return (
+    <section className="wrap blockspace" id="featured">
+      <div className="label">
+        <i /> The edit
+      </div>
+      <h2>Featured pieces</h2>
+      <p>
+        {items?.some((p) => p.preview)
+          ? "Design previews · Pricing and availability to be announced."
+          : "A closer look at our latest selections."}
+      </p>
+      {items?.length ? (
+        <div className="grid grid-cols-1 min-[500px]:grid-cols-2 lg:grid-cols-3 gap-6 mt-9">
+          {items.map((p) => (
+            <Card key={p._id} p={p} />
+          ))}
+        </div>
+      ) : (
+        <div className="empty" role="status">
+          <Shirt size={36} strokeWidth={1.3} />
+          {error ? (
+            <>
+              {error}
+              <button
+                className="under"
+                onClick={() => {
+                  fail("");
+                  retry(tick + 1);
+                }}
+              >
+                Try again
+              </button>
+            </>
+          ) : items ? (
+            <>
+              <h3>Products coming soon</h3>
+              <a className="under" href="/#collections">
+                Preview collections <ArrowRight />
+              </a>
+            </>
+          ) : (
+            "Loading pieces…"
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+function Reveal({ children }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      transition={{ duration: 0.4 }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+export default function Home() {
+  return (
+    <>
+      <main>
+        <Hero />
+        <div className="intro">
+          <div className="wrap flex flex-wrap items-center justify-between gap-5">
+            <span className="label">
+              Loomex Apparel &nbsp; / &nbsp; Design notes
+            </span>
+            <p>
+              We pair the simplicity of an everyday tee with the drama of a
+              full-scale illustration.
+            </p>
+          </div>
+        </div>
+        <Featured />
+        <section
+          className="wrap blockspace border-t border-slate-200"
+          id="collections"
+        >
+          <div className="label">
+            <i /> Concept previews
+          </div>
+          <h2>Collections</h2>
+          <div className="grid md:grid-cols-3 gap-5 mt-9">
+            {[
+              [12, "Ryu", "Myth & legend"],
+              [13, "Tsuru", "In flight"],
+              [11, "Ronin", "After dark"],
+            ].map(([id, title, name], i) => (
+              <Reveal key={id}>
+                <figure className="tile">
+                  <Art item={[id, title]} lazy />
+                  <figcaption>
+                    <small>0{i + 1} / PREVIEW</small>
+                    <h3>{name}</h3>
+                  </figcaption>
+                </figure>
+              </Reveal>
+            ))}
+          </div>
+        </section>
+        <Reveal>
+          <section className="wrap values grid md:grid-cols-3 gap-8">
+            {[
+              [
+                ScanLine,
+                "Modern design",
+                "Simple silhouettes give the artwork room to breathe.",
+              ],
+              [
+                Feather,
+                "Everyday comfort",
+                "We design with easy movement and daily wear in mind.",
+              ],
+              [
+                PenTool,
+                "Attention to detail",
+                "A small front motif echoes the larger story on the back.",
+              ],
+            ].map(([Icon, title, copy]) => (
+              <div key={title}>
+                <Icon />
+                <h3>{title}</h3>
+                <p>{copy}</p>
+              </div>
+            ))}
+          </section>
+        </Reveal>
+        <section className="end">
+          <div className="wrap flex flex-wrap gap-6 items-center justify-between">
+            <h2>Find your print.</h2>
+            <a className="btn" href="/#featured">
+              Explore featured <ArrowRight />
+            </a>
+          </div>
+        </section>
+      </main>
+      <footer className="wrap flex justify-between py-8">
+        <strong>LOOMEX APPAREL</strong>
+        <a href="#top">Back to top ↑</a>
+      </footer>
+    </>
+  );
+}
