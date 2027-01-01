@@ -743,6 +743,12 @@ main:has(.hero) {
     font-size: min(7.1vw, 102px, 14svh);
     margin: clamp(12px, 3svh, 25px) 0;
   }
+  /* Apply hero-like width constraint to other wrapped sections */
+  .wrap:not(.hero):not(.login),
+  .intro .wrap,
+  .end .wrap {
+    width: min(80%, 1160px) !important;
+  }
 }
 @media (max-width: 900px) {
   .hero {
