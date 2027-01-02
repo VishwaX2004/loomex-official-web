@@ -220,3 +220,5 @@
     gap: 4px;
   }
 }
+
+.zoom img.preview { position: absolute; width: 94%; z-index: 1; pointer-events: none; }

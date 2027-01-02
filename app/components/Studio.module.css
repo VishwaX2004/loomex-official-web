@@ -60,7 +60,7 @@
 }
 .entry {
   inset: 7% 9% 11%;
-  animation: arrive 0.46s cubic-bezier(0.17, 0.8, 0.24, 1) both;
+  animation: arrive .96s cubic-bezier(.25,.12,.22,1) both;
 }
 .frame {
   transform: rotateX(4deg) rotateY(-10deg) rotateZ(3deg);

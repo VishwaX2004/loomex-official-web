@@ -99,13 +99,16 @@ export default function Studio({ title, index, direction, step }) {
 }
 function Print({ title }) {
   const [bad, fail] = useState(false);
-  const src = productImage(title);
+  const local = title === "After Dusk";
+  const src = local ? "/after-dusk-1536.webp" : productImage(title);
   return bad ? (
     <span>{title} · Image unavailable</span>
   ) : (
     <img
       src={src}
-      srcSet={responsiveSet(src)}
+      srcSet={local ? "/after-dusk-768.webp 768w, /after-dusk-1536.webp 1536w" : responsiveSet(src)}
+      loading="eager"
+      className="heroArtwork"
       sizes="(max-width:900px) 85vw, 49vw"
       fetchPriority="high"
       alt={title + " tee, front and back"}

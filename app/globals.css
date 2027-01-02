@@ -702,11 +702,14 @@ main:has(.hero) {
 }
 @media (prefers-reduced-motion: no-preference) {
   .heroCopy > :is(.label,p,.actions), .hero h1 span {
-    animation: lineRise 0.38s cubic-bezier(0.2, 0.76, 0.23, 1) both;
+    animation: lineRise .78s cubic-bezier(.25,.14,.24,1) both;
   }
   .hero h1 span:last-child {
     animation-delay: 0.045s;
   }
+  .heroCopy > p { animation-delay: .08s; }
+  .heroCopy > .actions { animation-delay: .12s; }
+  .heroArtwork, .overviewImage.loaded { animation: develop .55s ease-out; }
   @keyframes lineRise {
     from {
       transform: translateY(7px);

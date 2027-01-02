@@ -1,3 +1,14 @@
+// Reuse public gallery URLs while the detail request checks current stock and price.
+const galleries = new Map();
+export function rememberThumbnail(id, url) {
+  const entry = galleries.get(id);
+  if (entry) entry.thumbnail = url;
+}
+export function recentGallery(id) {
+  const entry = galleries.get(id);
+  return entry && Date.now() - entry.time < 120000 ? entry : null;
+}
+
 ﻿export async function api(path, body, signal) {
   const catalog = !body && /^\/products(?:[/?]|$)/.test(path);
   let res;
@@ -39,5 +50,12 @@
   const result = await res.json().catch(() => ({}));
   if (!res.ok || !("data" in result))
     throw Error(result.error || "Service unavailable. Please try again.");
+  if (catalog && typeof window !== "undefined") {
+    for (const item of Array.isArray(result.data) ? result.data : [result.data]) {
+      if (!item?._id || !item.imageUrls?.length) continue;
+      galleries.set(item._id, { name: item.name, imageUrls: item.imageUrls, time: Date.now() });
+      if (galleries.size > 100) galleries.delete(galleries.keys().next().value);
+    }
+  }
   return result.data;
 }

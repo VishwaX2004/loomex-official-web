@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { SaveButton, useSaved } from "./Saved";
 import Link from "next/link";
-import { api } from "./api";
+import { api, rememberThumbnail } from "./api";
 import {
   isProductImage,
   productImage,
@@ -61,6 +61,7 @@ function Hero() {
   }, [i, playing]);
   useEffect(() => {
     if (!playing || navigator.connection?.saveData) return;
+    if (i === looks.length - 1) return;
     const next = new Image();
     next.fetchPriority = "low";
     const url = productImage(looks[(i + 1) % looks.length][1]);
@@ -171,7 +172,10 @@ function Card({ p, index, priority }) {
               <Thumbnail className="pieceImage"
                 loading={priority ? "eager" : "lazy"}
                 fetchPriority={priority && index === 0 ? "high" : "auto"}
-                onLoad={(e) => e.currentTarget.classList.add("loaded")}
+                onLoad={({ currentTarget }) => {
+                  currentTarget.classList.add("loaded");
+                  rememberThumbnail(p._id, currentTarget.currentSrc);
+                }}
                 src={src}
                 sizes="(max-width:559px) 89vw, (max-width:1023px) 44vw, (max-width:1450px) 26vw, 370px"
                 alt={p.name}

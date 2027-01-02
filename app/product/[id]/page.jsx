@@ -6,7 +6,7 @@ import { ArrowLeft, Maximize2, Shirt, X } from "lucide-react";
 import Thumbnail from "../../components/Thumbnail";
 import { Buy } from "../../components/Cart";
 import { SaveButton } from "../../components/Saved";
-import { api } from "../../components/api";
+import { api, recentGallery } from "../../components/api";
 import { isProductImage } from "../../productImages";
 import styles from "./product.module.css";
 
@@ -36,8 +36,9 @@ function Gallery({ p }) {
   const images = p.imageUrls.filter(isProductImage);
   const [index, select] = useState(0),
     [failed, fail] = useState(false);
+  const [thumb, setThumb] = useState(p.thumbnail);
   const modal = useRef(null),
-    src = images[index];
+    src = images[index] || images[0];
   return (
     <div className={styles.gallery}>
       <button
@@ -48,9 +49,14 @@ function Gallery({ p }) {
       >
         {src && !failed ? (
           <>
+            {thumb && index === 0 && <img className={styles.preview} src={thumb} alt="" />}
             <Thumbnail loading="eager" fetchPriority="high" key={src}
               src={src}
-
+              onLoad={e => {
+                if (!thumb) e.currentTarget.classList.add("loaded");
+                setThumb(null);
+              }}
+              className="overviewImage"
               sizes="(max-width:760px) 90vw, 48vw"
               alt={p.name}
               onError={() => fail(true)}
@@ -105,10 +111,12 @@ export default function Product() {
   return <Overview key={id} id={id} />;
 }
 function Overview({ id }) {
+  const [preview, previewGallery] = useState(null);
   const [p, set] = useState(null),
     [error, fail] = useState(""),
     [tick, retry] = useState(0);
   useLayoutEffect(() => {
+    previewGallery(recentGallery(id));
     window.scrollTo({ top: 0, behavior: "instant" });
   }, []);
   useEffect(() => {
@@ -120,6 +128,7 @@ function Overview({ id }) {
       });
     return () => ctrl.abort();
   }, [id, tick]);
+  const gallery = p || (!error && preview);
   const description =
     p && (p.description || notes[p.name.replace(/ Tee$/, "")]);
   return (
@@ -128,7 +137,7 @@ function Overview({ id }) {
         <ArrowLeft size={17} />
         Shop
       </Link>
-      {!p ? (
+      {!gallery ? (
         <div className="empty" role="status">
           {error || "Loading design…"}
           {error && (
@@ -145,8 +154,9 @@ function Overview({ id }) {
         </div>
       ) : (
         <div className={styles.layout}>
+          <Gallery key={gallery.imageUrls[0]} p={gallery} />
+          {p ? (<>
           <title>{p.name + " | Loomex Apparel"}</title>
-          <Gallery p={p} />
           <section className={styles.details}>
             <SaveButton product={p} />
             <div className="label">
@@ -172,6 +182,7 @@ function Overview({ id }) {
               <Link href="/contact">Ask about this design</Link>
             </details>
           </section>
+          </>) : <div role="status">Loading details?</div>}
         </div>
       )}
     </main>
