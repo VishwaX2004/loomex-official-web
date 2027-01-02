@@ -1,10 +1,11 @@
 ﻿"use client";
+import { useReducedMotion } from "./useReducedMotion";
 import Link from "next/link";
 import { Session } from "./Shell";
 import { useRouter } from "next/navigation";
 import { useContext, useEffect, useState } from "react";
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
 import Studio from "./Studio";
 import { api } from "./api";
 export default function Login({ register = false }) {

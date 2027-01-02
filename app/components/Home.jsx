@@ -1,11 +1,12 @@
 ﻿"use client";
+import { useReducedMotion } from "./useReducedMotion";
 import { useRef, useState, useEffect } from "react";
 
 import { ShopTools, filterProducts } from "../shop/ShopTools";
 import { Buy } from "./Cart";
 import Thumbnail from "./Thumbnail";
 import Studio from "./Studio";
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
 import {
   ArrowRight,
   ArrowLeft,

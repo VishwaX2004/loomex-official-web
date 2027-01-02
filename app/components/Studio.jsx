@@ -1,9 +1,9 @@
 ﻿"use client";
+import { useReducedMotion } from "./useReducedMotion";
 import {
   AnimatePresence,
   motion,
   useSpring,
-  useReducedMotion,
 } from "motion/react";
 import { useState } from "react";
 import { productImage, responsiveSet } from "../productImages.js";

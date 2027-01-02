@@ -1,4 +1,5 @@
 "use client";
+import { useReducedMotion } from "./useReducedMotion";
 import { useState, useEffect, useRef } from "react";
 
 import { CartProvider, useCart } from "./Cart";
@@ -11,7 +12,7 @@ import { createContext } from "react";
 import { MotionConfig } from "motion/react";
 export const Session = createContext(null);
 import { UserRound, Menu, X } from "lucide-react";
-import { motion, AnimatePresence, useReducedMotion } from "motion/react";
+import { motion, AnimatePresence } from "motion/react";
 import { api } from "./api";
 
 function Header({ user, setUser }) {
