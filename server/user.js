@@ -7,13 +7,13 @@ if (process.env.NODE_ENV !== "development") throw Error("Development only");
 const name = (await input({ message: "Name" })).trim();
 const email = (await input({ message: "Email" })).trim().toLowerCase();
 const pass = await password({
-  message: "Password (12+ characters, max 72 bytes)",
+  message: "Password (8+ characters, max 72 bytes)",
   mask: true,
 });
 if (
   !name ||
   !validator.isEmail(email) ||
-  pass.length < 12 ||
+  pass.length < 8 ||
   Buffer.byteLength(pass) > 72
 )
   throw Error("Check name, email and password length");

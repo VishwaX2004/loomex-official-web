@@ -70,83 +70,254 @@
   font-weight: 700;
   font-size: 14px;
 }
+
+.footer .socials a,
+.contact a {
+  transition:
+    transform 0.2s,
+    background 0.2s;
+}
+.footer .socials a:hover {
+  transform: translateX(3px);
+}
 .contact {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6vw;
-  align-items: center;
-  padding: clamp(42px, 6vw, 98px) 0;
+  grid-template-columns: 0.94fr 1.06fr;
+  max-width: 1040px;
+  align-content: center;
+  min-height: calc(100svh - 85px);
+  padding: 20px 0;
 }
-.contact h1 {
-  font-size: clamp(48px, 6.4vw, 100px);
+.contact section,
+.formBox {
+  padding: clamp(22px, 3vw, 46px);
+  box-shadow: 0 18px 42px #10244310;
 }
-.contact p {
-  max-width: 465px;
+.contact section {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  color: white;
+  border-radius: 26px 0 0 26px;
+  background:
+    radial-gradient(ellipse at top right, #2c466b, transparent 68%), var(--navy);
+}
+.contact section :is(h1, div, p) {
+  color: inherit;
+}
+.contact section i {
+  background: white;
+}
+.contact section h1 {
+  font-size: clamp(44px, 5vw, 74px);
+  margin: 14px 0;
+  line-height: 1.1;
+}
+.contact section p {
+  font-size: 15px;
+  color: #d8e4f4;
 }
 .contact .direct {
-  margin: 24px 0 18px;
-  border-block: 1px solid var(--line);
-  padding: 12px 0;
+  border-block: 1px solid #ffffff30;
+  margin: 22px 0;
+  padding: 10px 0;
 }
-.contact .direct svg {
-  background: var(--navy);
-  color: white;
-  padding: 11px;
+.contact .direct small {
+  display: block;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.contact .direct svg,
+.contact .socials a {
+  background: #ffffff14;
+  border: 1px solid #ffffff29;
   border-radius: 50%;
   width: 44px;
   height: 44px;
+  justify-content: center;
+}
+.contact .direct svg {
+  padding: 10px;
 }
 .contact .socials {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0 24px;
+  gap: 12px;
+}
+.contact .socials :is(span, svg:last-child) {
+  display: none;
+}
+.contact .socials a:hover,
+.contact .socials a:focus-visible {
+  background: white;
+  color: var(--navy);
+  transform: translateY(-2px);
+}
+.contact section a:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
 }
 .formBox {
-  padding: clamp(22px, 3.2vw, 52px);
-  border-radius: 20px;
-  background: var(--mist);
   border: 1px solid var(--line);
-  box-shadow: 0 18px 40px #0c152609;
-}
-.formBox input,
-.formBox textarea {
+  border-radius: 0 26px 26px 0;
   background: white;
 }
-.formBox label:first-child {
-  margin-top: 0;
+.formBox h2 {
+  font:
+    800 22px Manrope,
+    sans-serif;
+  letter-spacing: -0.04em;
+  text-transform: none;
+  margin: 0 0 16px;
+}
+.formBox form {
+  max-width: none;
+}
+.formBox label {
+  margin: 12px 0 4px;
+  font-size: 13px;
+}
+.formBox :is(input, textarea) {
+  display: block;
+  font-size: 16px;
+  background: #f5f8fc;
+  border: 1px solid #c5cfdf;
+  padding: 9px 12px;
+}
+.formBox textarea {
+  height: clamp(76px, 13svh, 140px);
+}
+.formBox form p {
+  font-size: 12px;
+  line-height: 1.4;
+}
+.formBox form button {
+  margin-top: 14px;
+  min-height: 44px;
+  padding: 10px;
 }
 @media (max-width: 950px) {
   .columns {
     grid-template-columns: 1fr 1fr;
   }
-  .contact {
-    gap: 30px;
-  }
 }
 @media (max-width: 767px) {
-  .contact {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .identity,
   .reach {
     grid-column: 1/-1;
   }
   .columns {
-    padding: 38px 0 26px;
-    gap: 26px;
+    padding: 32px 0;
+    gap: 22px;
   }
   .identity p {
     max-width: 100%;
   }
-  .footer a,
-  .socials a {
+  .footer a {
     min-height: 44px;
   }
+  .contact {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: calc(100svh - 71px);
+    padding: 12px 0;
+    max-width: 500px;
+  }
+  .contact section {
+    border-radius: 20px 20px 0 0;
+    padding: 16px 20px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+  .contact section > div:first-child,
+  .contact section > p,
+  .formBox > h2,
+  .contact .direct small {
+    display: none;
+  }
+  .contact section h1 {
+    font-size: clamp(29px, 7vw, 40px);
+    margin: 0;
+  }
   .contact .socials {
-    gap: 0 14px;
+    grid-area: 1/2;
+    gap: 5px;
   }
-  .socials a {
+  .contact .direct {
+    grid-column: 1/-1;
+    margin: 8px 0 0;
+    padding: 4px 0 0;
+    border-bottom: 0;
+  }
+  .contact .direct a {
+    padding: 0;
+    gap: 9px;
     font-size: 13px;
-    gap: 4px;
   }
+  .contact .direct svg {
+    padding: 0;
+    width: 19px;
+    height: 19px;
+    background: none;
+    border: 0;
+  }
+  .formBox {
+    border-radius: 0 0 20px 20px;
+    padding: 14px 20px;
+  }
+  .formBox label {
+    margin: 7px 0 3px;
+  }
+  .formBox label:first-child {
+    margin-top: 0;
+  }
+  .formBox textarea {
+    height: clamp(60px, 10svh, 104px);
+  }
+  .formBox form button {
+    margin-top: 8px;
+  }
+}
+@media (max-height: 650px) {
+  .contact {
+    padding: 6px 0;
+  }
+  .contact section,
+  .formBox {
+    padding: 10px 14px;
+  }
+  .contact .direct {
+    margin: 5px 0;
+    padding: 0;
+  }
+  .formBox h2 {
+    display: none;
+  }
+  .formBox label {
+    margin: 5px 0 2px;
+  }
+  .formBox textarea {
+    height: 56px;
+  }
+}
+@media (max-width: 370px) {
+  .contact section {
+    padding-inline: 10px;
+  }
+  .contact .socials {
+    gap: 1px;
+  }
+  .contact section h1 {
+    font-size: 25px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .contact a,
+  .footer .socials a {
+    transition: none;
+  }
+}
+@media (max-width:767px) and (max-height:600px) {
+ .contact .direct a{min-height:34px}
+ .formBox form p{margin-top:4px;font-size:11px}
+ .formBox form button{margin-top:4px}
 }

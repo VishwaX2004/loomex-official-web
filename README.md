@@ -1,6 +1,6 @@
 ﻿# Loomex Apparel | Phase 1
 
-Next.js App Router, React, Tailwind and Motion in app/. Account pages at /login and /register share Login.jsx. POST /api/auth/register requires a name, an email and a password of at least 12 characters (72 bytes maximum). It signs the new user in immediately. Email ownership is not verified. The /shop and /saved pages use GET /api/products for all active designs. Hearts store product IDs in browser local storage. /about presents the brand and artwork. The shared app/layout.jsx wraps all pages. In app/components, Shell.jsx owns navigation and the session. Home.jsx contains the carousel, cards and collections. Login.jsx handles the form. Public assets are in public. Replace Art with a model viewer only when real models exist. The current mockups are flat front and back images.
+Next.js App Router, React, Tailwind and Motion in app/. Account pages at /login and /register share Login.jsx. POST /api/auth/register requires a name, an email and a password of at least 8 characters (72 bytes maximum). It signs the new user in immediately. Email ownership is not verified. The /shop and /saved pages use GET /api/products for all active designs. Hearts store product IDs in browser local storage. /about presents the brand and artwork. The shared app/layout.jsx wraps all pages. In app/components, Shell.jsx owns navigation and the session. Home.jsx contains the carousel, cards and collections. Login.jsx handles the form. Public assets are in public. Replace Art with a model viewer only when real models exist. The current mockups are flat front and back images.
 
 server/app.js contains the Express routes and protections. db.js loads the single root .env and defines the Mongoose models. server.js starts the API and retries failed initial connections. user.js creates development accounts. catalog.js imports the ten supplied previews. test.js runs against an isolated temporary MongoDB.
 
@@ -21,7 +21,7 @@ Open http://localhost:5173 and /login. Next.js proxies /api to Express on 127.0.
 
     npm.cmd run user
 
-Enter a name, unique email and masked password (at least 12 characters, at most 72 UTF-8 bytes). Only the bcrypt hash is stored. Development only. Do not point this command at a production database.
+Enter a name, unique email and masked password (at least 8 characters, at most 72 UTF-8 bytes). Only the bcrypt hash is stored. Development only. Do not point this command at a production database.
 
 ## One root .env
 
@@ -63,7 +63,7 @@ The /contact form posts to /api/contact. Review messages in the inquiries collec
 
 ## Store administration
 
-Open /admin. The owner uses a separate username and staff session. Replace the temporary password on first login in development before any production deployment. Staff passwords require at least 12 characters and at most 72 bytes. One hour sessions end on logout or a new login. Only the owner can create, edit, reset or remove other administrators. Customers cannot access staff APIs. Password resets invalidate previous sessions.
+Open /admin. The owner uses a separate username and staff session. Replace the temporary password on first login in development before any production deployment. Staff passwords require at least 8 characters and at most 72 bytes. One hour sessions end on logout or a new login. Only the owner can create, edit, reset or remove other administrators. Customers cannot access staff APIs. Password resets invalidate previous sessions.
 
 Open /admin#products and choose New product. Select up to 12 JPG, PNG or WebP photos (8 MB and 32 megapixels each). Photos upload immediately to the public images bucket under products/catalog/. Make cover sets the storefront thumbnail. Removing a photo or cancelling the editor does not delete uploaded files. The server reads LOOMEX_SUPABASE_SECRET_KEY or the external file specified by LOOMEX_SUPABASE_SECRET_KEY_FILE. Never expose either to client code. New active products appear in the latest 12 homepage pieces and in Shop. Set prices, currency, colors and sizes, turn off Preview and mark Active to list a priced design. Hiding a product preserves its record. Orders are entered manually with historical item names, variants, unit prices and quantities. The cart does not place orders. Sales count currently paid orders by payment date, grouped by currency. Refunds and deletions remove them from totals. Reports export daily CSV totals with Colombo dates. Inquiries are read-only.
 

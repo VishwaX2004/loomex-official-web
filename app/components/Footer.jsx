@@ -1,7 +1,13 @@
-﻿import Link from "next/link";
-import { ArrowUpRight, Mail, MessageCircle, ArrowUp } from "lucide-react";
+﻿import { FaFacebook, FaInstagram, FaTiktok, FaWhatsapp } from "react-icons/fa6";
+import Link from "next/link";
+import { ArrowUpRight, Mail, ArrowUp } from "lucide-react";
 import styles from "./Footer.module.css";
 
+const icons = {
+  Facebook: FaFacebook,
+  Instagram: FaInstagram,
+  TikTok: FaTiktok,
+};
 const socials = [
   ["Facebook", "https://www.facebook.com/share/1BvoZiuMSn/?mibextid=wwXIfr"],
   [
@@ -19,7 +25,7 @@ export function DirectLinks() {
         target="_blank"
         rel="noopener noreferrer"
       >
-        <MessageCircle size={19} />
+        <FaWhatsapp size={21} aria-hidden="true" />
         <span>
           <small>WhatsApp</small>070 232 1986
         </span>
@@ -37,12 +43,23 @@ export function DirectLinks() {
 export function SocialLinks() {
   return (
     <div className={styles.socials}>
-      {socials.map(([name, url]) => (
-        <a key={name} href={url} target="_blank" rel="noopener noreferrer">
-          {name}
-          <ArrowUpRight size={15} />
-        </a>
-      ))}
+      {socials.map(([name, url]) => {
+        const Icon = icons[name];
+        return (
+          <a
+            key={name}
+            aria-label={name}
+            title={name}
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <Icon size={20} aria-hidden="true" />
+            <span>{name}</span>
+            <ArrowUpRight size={15} />
+          </a>
+        );
+      })}
     </div>
   );
 }

@@ -392,8 +392,8 @@ export function CartPage() {
                 </strong>
               </div>
             ))}
-            <Link href="/shop" className="btn w-full">
-              Continue shopping
+            <Link href="/checkout" className="btn w-full">
+              Proceed to checkout
             </Link>
           </aside>
         </div>

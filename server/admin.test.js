@@ -5,7 +5,7 @@ import bcrypt from "bcrypt";
 import { Admin } from "./admin.js";
 export async function testAdmin(request) {
   const temp = randomBytes(16).toString("hex"),
-    password = randomBytes(16).toString("hex");
+    password = randomBytes(4).toString("hex");
   await Admin.createIndexes();
   await Admin.create({
     username: "owner",
@@ -48,6 +48,7 @@ export async function testAdmin(request) {
   const homepage = async () =>
     (await (await request("products/featured")).json()).data;
   const owner = (await run("admins")).rows[0];
+  await run("admins/block", owner, 403);
   assert(!owner.passwordHash && !owner.session);
   await run("admins/delete", owner, 403);
   for (const [kind, input, patch] of [
@@ -110,6 +111,24 @@ export async function testAdmin(request) {
       assert.equal(report.daily[0].amount, 160);
       assert.equal(report.designs[0].units, 2);
     }
+    if (kind === "users") {
+      const login = () =>
+        request("auth/login", { email: changed.email, password });
+      const session = (await login()).headers.get("set-cookie").split(";")[0];
+      const me = async () =>
+        (
+          await (
+            await request("auth/me", undefined, { cookie: session })
+          ).json()
+        ).data;
+      assert(await me());
+      await run("users/block", changed);
+      assert.equal(await me(), null);
+      assert.equal((await login()).status, 401);
+      await run("users/unblock", await get());
+      assert.equal(await me(), null);
+      assert.equal((await login()).status, 200);
+    }
     if (kind === "admins") {
       const saved = cookie;
       await run("login", { username: "manager", password });
@@ -128,6 +147,15 @@ export async function testAdmin(request) {
       assert.equal((await run("users?q=manager")).rows[0].current, true);
       assert.equal((await run("users?q=Admin")).total, 2);
       await run("admins/delete", owner, 403);
+      const managerCookie = cookie;
+      cookie = saved;
+      await run("admins/block", await get());
+      cookie = managerCookie;
+      await run("me", undefined, 401);
+      await run("login", { username: "manager", password: temp }, 401);
+      cookie = saved;
+      await run("admins/unblock", await get());
+      await run("login", { username: "manager", password: temp });
       cookie = saved;
     }
     await run(kind + "/delete", await get());

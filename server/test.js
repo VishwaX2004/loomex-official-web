@@ -1,9 +1,9 @@
-import { MongoMemoryServer } from "mongodb-memory-server-core";
+import { MongoMemoryReplSet } from "mongodb-memory-server-core";
 import { randomBytes } from "node:crypto";
 import assert from "node:assert/strict";
 import mongoose from "mongoose";
 
-const db = await MongoMemoryServer.create();
+const db = await MongoMemoryReplSet.create();
 Object.assign(process.env, {
   MONGODB_URI_FILE: "",
   MONGODB_URI: db.getUri(),
@@ -50,11 +50,16 @@ try {
   await Product.create([p, { ...p, active: true }]);
   assert.equal((await products()).length, 1);
   const email = "test@example.org",
-    password = randomBytes(20).toString("hex");
+    password = randomBytes(4).toString("hex");
   const registration = { name: "Test", email, password };
   const register = "auth/register";
   assert.equal(
-    (await request(register, { ...registration, password: "short" })).status,
+    (
+      await request(register, {
+        ...registration,
+        password: password.slice(0, 7),
+      })
+    ).status,
     400,
   );
   assert.equal(
@@ -98,6 +103,40 @@ try {
     .data;
   assert.equal(me.email, email);
   assert(!me.passwordHash);
+  const tee = await Product.findOne({ active: true });
+  const cart = { [tee.id]: 2 },
+    billing = {
+      street: "Test road",
+      city: "Test city",
+      postal: "12345",
+      phone: "0700000000",
+    };
+  const checkout = async (body) =>
+    (await request("checkout", body, { cookie })).json();
+  assert.equal((await request("checkout", { cart })).status, 401);
+  for (const method of ["COD", "Bank transfer"]) {
+    const { data: q } = await checkout({ cart });
+    assert.equal(q.total, 470);
+    if (method !== "COD") assert.equal(q.billing.street, billing.street);
+    const payload = { cart, billing, method, token: q.token };
+    assert.ok((await checkout({ ...payload, cart: { [tee.id]: 3 } })).error);
+    const { data: placed } = await checkout(payload);
+    assert.equal(
+      placed.orderId,
+      (method === "COD" ? "OC" : "OB") + q.draft.slice(1),
+    );
+    assert.equal((await checkout(payload)).data.orderId, placed.orderId);
+    const receipt = (
+      await (
+        await request("checkout/" + placed.orderId, undefined, { cookie })
+      ).json()
+    ).data;
+    assert.equal(receipt.total, 470);
+    assert.equal(receipt.method, method);
+  }
+  assert.equal(await mongoose.model("Order").countDocuments(), 2);
+  await mongoose.model("Order").deleteMany({ buyer: me._id });
+  console.log("Checkout passed");
   assert.match(
     (await request("auth/logout", {}, { cookie })).headers.get("set-cookie"),
     /Expires=.*1970/,

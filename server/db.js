@@ -25,12 +25,14 @@ export const User = mongoose.model(
   new mongoose.Schema(
     {
       name: label,
+      billing: { street: String, city: String, postal: String, phone: String },
       email: {
         ...label,
         lowercase: true,
         unique: true,
         validate: (v) => validator.isEmail(v),
       },
+      blocked: { type: Boolean, default: false },
       sessionVersion: { type: Number, default: 0 },
       passwordHash: { type: String, required: true, select: false },
     },
@@ -41,6 +43,7 @@ const schema = new mongoose.Schema(
   {
     name: label,
     description: { type: String, maxLength: 4000 },
+    productId: { type: String, unique: true, sparse: true },
     category: label,
     preview: { type: Boolean, default: false },
     price: {
@@ -90,6 +93,21 @@ const schema = new mongoose.Schema(
   { timestamps: true },
 );
 schema.index({ active: 1, createdAt: -1 });
+const Counter = mongoose.model(
+  "Counter",
+  new mongoose.Schema({ _id: String, value: Number }),
+);
+export async function nextCode(prefix, length) {
+  const row = await Counter.findOneAndUpdate(
+    { _id: prefix },
+    { $inc: { value: 1 } },
+    { upsert: true, returnDocument: "after" },
+  );
+  return prefix + String(row.value).padStart(length, "0");
+}
+schema.pre("save", async function () {
+  if (!this.productId) this.productId = await nextCode("L", 4);
+});
 export const Product = mongoose.model("Product", schema);
 export const Inquiry = mongoose.model(
   "Inquiry",

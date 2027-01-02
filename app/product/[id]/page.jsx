@@ -150,7 +150,7 @@ function Overview({ id }) {
           <section className={styles.details}>
             <SaveButton product={p} />
             <div className="label">
-              {[p.category, p.badge, p.preview ? "Preview" : null]
+              {[p.productId,p.category, p.badge, p.preview ? "Preview" : null]
                 .filter(Boolean)
                 .join(" · ")}
             </div>

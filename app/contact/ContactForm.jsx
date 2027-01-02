@@ -54,13 +54,12 @@ export default function ContactForm() {
         id="message"
         name="message"
         className="w-full border border-slate-400 rounded-lg p-3 resize-y"
-        rows={5}
+        rows={3}
         required
         maxLength={1500}
       />
       <p className="text-sm mt-2">
-        Loomex stores your message and contact details to respond to your
-        enquiry.
+        We store your details and message to respond to your enquiry.
       </p>
       {error && <p role="alert">{error}</p>}
       <button disabled={busy} className="btn w-full mt-6">

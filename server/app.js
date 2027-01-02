@@ -1,3 +1,4 @@
+import checkout from "./checkout.js";
 import admin from "./admin.js";
 import { User, Product, Inquiry } from "./db.js";
 import mongoose from "mongoose";
@@ -67,7 +68,7 @@ app.get("/api/health", (req, res) =>
 app.post("/api/auth/logout", (req, res) =>
   res.clearCookie(cookie, options).json({ data: null }),
 );
-app.get("/api/auth/me", async (req, res) => {
+async function currentUser(req) {
   let id, version;
   try {
     const claims = jwt.verify(req.cookies[cookie], key, {
@@ -76,15 +77,30 @@ app.get("/api/auth/me", async (req, res) => {
     id = claims.sub;
     version = claims.version ?? 0;
   } catch {
-    return res.json({ data: null });
+    return null;
   }
-  res.json({
-    data: await User.findOne(
-      { _id: id, sessionVersion: version || { $in: [null, 0] } },
-      "name email",
-    ),
-  });
+  return User.findOne(
+    {
+      _id: id,
+      blocked: { $ne: true },
+      sessionVersion: version || { $in: [null, 0] },
+    },
+    "name email billing",
+  );
+}
+app.get("/api/auth/me", async (req, res) => {
+  const u = await currentUser(req);
+  res.json({ data: u ? { _id: u.id, name: u.name, email: u.email } : null });
 });
+app.use(
+  "/api/checkout",
+  async (req, res, next) => {
+    req.buyer = await currentUser(req);
+    if (!req.buyer) return fail(res, 401, "Please log in again.");
+    next();
+  },
+  checkout,
+);
 app.post(
   "/api/contact",
   rateLimit({
@@ -161,11 +177,11 @@ app.post(
       return fail(res, 400, "Enter a valid email address.");
     if (
       typeof password !== "string" ||
-      [...password].length < 12 ||
+      [...password].length < 8 ||
       !password.trim() ||
       Buffer.byteLength(password) > 72
     )
-      return fail(res, 400, "Use at least 12 characters and up to 72 bytes.");
+      return fail(res, 400, "Use at least 8 characters and up to 72 bytes.");
     const passwordHash = await bcrypt.hash(password, 12);
     try {
       userIndexes ??= User.createIndexes().catch((err) => {
@@ -208,7 +224,8 @@ app.post(
       email: email.trim().toLowerCase(),
     }).select("+passwordHash");
     const match = await bcrypt.compare(password, user?.passwordHash || dummy);
-    if (!match || !user) return fail(res, 401, "Incorrect email or password.");
+    if (!match || !user || user.blocked)
+      return fail(res, 401, "Incorrect email or password.");
     startSession(res, user);
   },
 );

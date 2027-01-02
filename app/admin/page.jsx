@@ -16,6 +16,7 @@ import {
   Download,
 } from "lucide-react";
 import { api } from "../components/api";
+import Reports from "./Reports";
 import Photos from "./Photos";
 import "./office.css";
 
@@ -64,6 +65,143 @@ const date = (d) => new Date(d).toLocaleDateString("en-GB");
 const money = (n, c) =>
   c + " " + n.toLocaleString("en", { maximumFractionDigits: 2 });
 const call = (path, body, signal) => api("/admin/" + path, body, signal);
+
+function Records({ kind, rows, staff, open }) {
+  const columns = {
+    products: ["Product", "Price", "Inventory", "Visibility"],
+    orders: ["Order", "Customer", "Total", "Payment", "Delivery"],
+    users: ["Account", "Role", "Joined", "Access"],
+  }[kind];
+  const pill = (text, tone = "") => (
+    <span className={"statusChip " + tone}>{text}</span>
+  );
+  return (
+    <div className="ledger">
+      <table aria-label={label(kind)}>
+        <thead>
+          <tr>
+            {[...columns, "Actions"].map((c) => (
+              <th key={c} scope="col">
+                {c}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => {
+            const protectedRow =
+              r.current || r.owner || (r.role === "Admin" && !staff.owner);
+            const cells =
+              kind === "products"
+                ? [
+                    <div className="itemCell">
+                      {r.imageUrls?.[0] && (
+                        <img loading="lazy" src={r.imageUrls[0]} alt="" />
+                      )}
+                      <div>
+                        <b>{r.name}</b> <small>{r.productId}</small>
+                        <p>{r.category}</p>
+                      </div>
+                    </div>,
+                    r.preview ? (
+                      "Preview"
+                    ) : (
+                      <>
+                        <b>{money(r.discountedPrice ?? r.price, r.currency)}</b>
+                        {r.discountedPrice != null && (
+                          <p>
+                            <s>{money(r.price, r.currency)}</s>
+                          </p>
+                        )}
+                      </>
+                    ),
+                    r.stock == null
+                      ? "Untracked"
+                      : pill(r.stock + " units", r.stock <= 5 ? "warn" : ""),
+                    pill(
+                      r.active ? "Active" : "Hidden",
+                      r.active ? "good" : "",
+                    ),
+                  ]
+                : kind === "orders"
+                  ? [
+                      <>
+                        <b>#{r._id.slice(-8).toUpperCase()}</b>
+                        <p>{date(r.createdAt)}</p>
+                      </>,
+                      <>
+                        <b>{r.customer}</b>{" "}
+                        <small>
+                          {r.orderId} {r.method}
+                        </small>
+                        <p>{r.contact}</p>
+                      </>,
+                      money(r.total, r.currency),
+                      pill(r.payment, r.payment === "Paid" ? "good" : "warn"),
+                      pill(
+                        r.status,
+                        r.status === "Delivered"
+                          ? "good"
+                          : r.status === "Cancelled"
+                            ? "warn"
+                            : "",
+                      ),
+                    ]
+                  : [
+                      <>
+                        <b>{r.name}</b>
+                        {r.current && <span className="meTag">You</span>}
+                        <p>{r.email || r.username}</p>
+                      </>,
+                      r.owner ? "Admin (owner)" : r.role,
+                      date(r.createdAt),
+                      pill(
+                        r.blocked ? "Blocked" : "Active",
+                        r.blocked ? "warn" : "good",
+                      ),
+                    ];
+            return (
+              <tr key={r._id} data-current={r.current}>
+                {cells.map((c, i) => (
+                  <td key={columns[i]} data-label={columns[i]}>
+                    {c}
+                  </td>
+                ))}
+                <td data-label="Actions">
+                  {protectedRow ? (
+                    "Protected"
+                  ) : (
+                    <div className="rowActions">
+                      <button onClick={() => open(r)}>Edit</button>
+                      {kind === "users" && (
+                        <button
+                          onClick={() =>
+                            open({
+                              ...r,
+                              access: r.blocked ? "unblock" : "block",
+                            })
+                          }
+                        >
+                          {r.blocked ? "Unblock" : "Block"}
+                        </button>
+                      )}
+                      <button
+                        className="danger"
+                        onClick={() => open({ ...r, remove: true })}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 function Editor({
   uploading,
   setUploading,
@@ -199,7 +337,7 @@ function Editor({
                     pass && kind !== "login" && k !== "current"
                       ? v._id
                         ? "Leave blank to keep"
-                        : "12+ characters"
+                        : "8+ characters"
                       : ""
                   }
                 />
@@ -303,7 +441,7 @@ function exportReport(days) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-function Summary({ data: d, days, report, go }) {
+function Summary({ data: d, days, go }) {
   const [selected, pick] = useState("");
   const currency =
     d.totals.find((t) => t._id === selected)?._id || d.totals[0]?._id || "LKR";
@@ -422,7 +560,7 @@ function Summary({ data: d, days, report, go }) {
             Ranked by paid units &middot;{" "}
             {days ? "Last " + days + " days" : "All time"}
           </p>
-          {designs.slice(0, report ? 10 : 5).map((r, i) => (
+          {designs.slice(0, 5).map((r, i) => (
             <div className="line" key={r._id.name}>
               <small>{String(i + 1).padStart(2, "0")}</small>
               <div>
@@ -481,18 +619,6 @@ function Summary({ data: d, days, report, go }) {
           )}
         </section>
       </div>
-      {report && (
-        <section>
-          <h2>Daily sales &middot; {currency}</h2>
-          {sales.map((r) => (
-            <div className="line" key={r._id.day}>
-              <div>{r._id.day}</div>
-              {r.count} paid<b>{money(r.amount, currency)}</b>
-            </div>
-          ))}
-          {!sales.length && <p>No paid orders in this period.</p>}
-        </section>
-      )}
     </>
   );
 }
@@ -673,7 +799,7 @@ export default function Office() {
               );
             })}
         </nav>
-        <a href="/" title="Storefront">
+        <a className="storeExit" href="/" title="Storefront">
           <Store size={19} />
           <span>Storefront</span>
         </a>
@@ -712,23 +838,27 @@ export default function Office() {
                   </option>
                 ))}
               </select>
-              <button
-                disabled={!data?.daily?.length}
-                onClick={() => exportReport(data.daily)}
-              >
-                <Download size={16} />
-                Export CSV
-              </button>
-              <button
-                className="primary"
-                onClick={() => {
-                  go("products");
-                  edit({});
-                }}
-              >
-                <Plus size={16} />
-                Add product
-              </button>
+              {k === "dashboard" && (
+                <>
+                  <button
+                    disabled={!data?.daily?.length}
+                    onClick={() => exportReport(data.daily)}
+                  >
+                    <Download size={16} />
+                    Export CSV
+                  </button>
+                  <button
+                    className="primary"
+                    onClick={() => {
+                      go("products");
+                      edit({});
+                    }}
+                  >
+                    <Plus size={16} />
+                    Add product
+                  </button>
+                </>
+              )}
             </>
           )}
           {k !== "password" && (
@@ -742,6 +872,16 @@ export default function Office() {
               <RefreshCw size={17} />
             </button>
           )}
+          {k === "users" && staff.owner && (
+            <button
+              onClick={() => {
+                fail("");
+                edit({ role: "Admin" });
+              }}
+            >
+              Add admin
+            </button>
+          )}
           {!summary && k !== "password" && k !== "inquiries" && (
             <button
               className="primary"
@@ -750,7 +890,8 @@ export default function Office() {
                 edit({});
               }}
             >
-              <Plus size={16} /> New {k.slice(0, -1)}
+              <Plus size={16} /> Add{" "}
+              {k === "users" ? "customer" : k.slice(0, -1)}
             </button>
           )}
         </div>
@@ -802,85 +943,26 @@ export default function Office() {
                   Loading {k}…
                 </section>
               )
+            ) : k === "reports" ? (
+              <Reports data={data} days={days} />
             ) : summary ? (
               <Summary
                 data={data}
                 days={days}
 
-                report={k === "reports"}
                 go={go}
               />
             ) : (
               <section>
-                {data.rows.map((r) => (
-                  <div key={r._id} className="record" data-current={r.current}>
-                    {r.imageUrls?.[0] && (
-                      <img width="74" alt="" src={r.imageUrls[0]} />
-                    )}
-                    <div>
-                      <b>{r.customer || r.name}</b>
-                      {r.current && (
-                        <span className="meTag">You &middot; Signed in</span>
-                      )}
-                      <p>
-                        {r.email || r.username || r.contact || r.category} ·{" "}
-                        {date(r.createdAt)}
-                      </p>
-                      {k === "products" && (
-                        <small>
-                          {r.stock == null
-                            ? "Stock untracked"
-                            : r.stock + " in stock"}
-                        </small>
-                      )}
-                      {r.message && <p>{r.message}</p>}
-                    </div>
-                    <div>
-                      {k === "products" ? (
-                        (r.preview
-                          ? "Preview"
-                          : money(r.discountedPrice ?? r.price, r.currency)) +
-                        (r.active ? " · Active" : " · Hidden")
-                      ) : k === "orders" ? (
-                        money(r.total, r.currency) +
-                        " · " +
-                        r.payment +
-                        " · " +
-                        r.status
-                      ) : k === "users" ? (
-                        <span className="roleTag" data-role={r.role}>
-                          {r.owner ? "Admin (owner)" : r.role}
-                        </span>
-                      ) : (
-                        ""
-                      )}
-                    </div>
-                    {!r.owner &&
-                      !r.current &&
-                      (r.role !== "Admin" || staff.owner) &&
-                      k !== "inquiries" && (
-                        <>
-                          <button
-                            onClick={() => {
-                              fail("");
-                              edit(r);
-                            }}
-                          >
-                            Edit
-                          </button>
-                          <button
-                            className="danger"
-                            onClick={() => {
-                              fail("");
-                              edit({ ...r, remove: true });
-                            }}
-                          >
-                            Delete
-                          </button>
-                        </>
-                      )}
-                  </div>
-                ))}
+                <Records
+                  kind={k}
+                  rows={data.rows}
+                  staff={staff}
+                  open={(r) => {
+                    fail("");
+                    edit(r);
+                  }}
+                />
                 {!data.rows.length && <p>No matching records.</p>}
                 <div className="officeRow">
                   <small>
@@ -915,10 +997,19 @@ export default function Office() {
             }
           }}
         >
-          {draft.remove ? (
+          {draft.remove || draft.access ? (
             <>
-              <h2>Delete {draft.customer || draft.name}?</h2>
-              <p>This permanently removes this record and cannot be undone.</p>
+              <h2>
+                {draft.access ? label(draft.access) : "Delete"}{" "}
+                {draft.customer || draft.name}?
+              </h2>
+              <p>
+                {draft.access
+                  ? draft.blocked
+                    ? "Allow this account to sign in again."
+                    : "End current sessions and prevent sign-in until unblocked."
+                  : "This permanently removes this record and cannot be undone."}
+              </p>
               {error && <p role="alert">{error}</p>}
               <div className="officeRow">
                 <button
@@ -933,9 +1024,13 @@ export default function Office() {
                 <button
                   className="danger"
                   disabled={busy}
-                  onClick={() => act(editorKind + "/delete", draft)}
+                  onClick={() =>
+                    act(editorKind + "/" + (draft.access || "delete"), draft)
+                  }
                 >
-                  Delete permanently
+                  {draft.access
+                    ? label(draft.access) + " account"
+                    : "Delete permanently"}
                 </button>
               </div>
             </>

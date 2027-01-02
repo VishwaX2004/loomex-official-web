@@ -660,3 +660,251 @@ body:has(.office) footer {
   background: #d9f6eb;
   color: #13604b;
 }
+.office aside .storeExit {
+  margin-top: auto;
+  background: #ffffff10;
+  border: 1px solid #ffffff24;
+  color: white;
+}
+.office aside .identity {
+  margin-top: 10px;
+}
+.office .desk {
+  background: linear-gradient(150deg, #eaf0f8, transparent 45%);
+  min-height: 100svh;
+}
+.office .desk > .officeRow {
+  padding-bottom: 16px;
+  border-bottom: 1px solid #d7e0eb;
+}
+.office .desk section {
+  box-shadow: 0 6px 24px #0c1b3608;
+}
+.office .ledger {
+  overflow-x: auto;
+}
+.office .ledger table {
+  width: 100%;
+  text-align: left;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.office .ledger th {
+  background: #f1f5fa;
+  color: #53637a;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  font-size: 11px;
+}
+.office .ledger :is(th, td) {
+  padding: 15px 10px;
+  border-bottom: 1px solid #e6ebf2;
+  vertical-align: middle;
+}
+.office .ledger tr:is(:hover, [data-current="true"]) {
+  background: #f6f9ff;
+}
+.office .ledger :is(th, td):last-child {
+  text-align: right;
+}
+.office .itemCell,
+.office .rowActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.office .itemCell img {
+  width: 64px;
+  height: 60px;
+  object-fit: contain;
+  border-radius: 10px;
+  background: white;
+}
+.office .rowActions {
+  justify-content: flex-end;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.office .rowActions button {
+  font-size: 12px;
+  padding: 0 11px;
+  min-height: 38px;
+}
+.office .statusChip {
+  display: inline-block;
+  padding: 6px 10px;
+  background: #edf2fc;
+  color: #324d7f;
+  border-radius: 20px;
+  font-weight: 700;
+  font-size: 12px;
+}
+.office .statusChip.good {
+  background: #def6ee;
+  color: #106348;
+}
+.office .statusChip.warn {
+  background: #fff1db;
+  color: #8a4706;
+}
+.office dialog {
+  border-radius: 22px;
+  box-shadow: 0 25px 100px #06143135;
+}
+.office dialog h2 {
+  padding-bottom: 14px;
+  border-bottom: 1px solid #e5ebf4;
+}
+.office dialog label {
+  font-size: 13px;
+  font-weight: 700;
+}
+@media (max-width: 1150px) {
+  .office .ledger table,
+  .office .ledger tbody,
+  .office .ledger tr {
+    display: block;
+  }
+  .office .ledger thead {
+    position: absolute;
+    clip-path: inset(100%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .office .ledger tr {
+    border: 1px solid #e1e8f2;
+    border-radius: 14px;
+    margin-bottom: 15px;
+    padding: 8px;
+  }
+  .office .ledger td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    text-align: right;
+    flex-wrap: wrap;
+    padding: 9px 4px;
+  }
+  .office .ledger td:not(:first-child)::before {
+    content: attr(data-label);
+    color: #54647a;
+    font-weight: 700;
+  }
+  .office .ledger td:first-child {
+    justify-content: flex-start;
+    text-align: left;
+  }
+  .office .ledger td:last-child {
+    border: 0;
+  }
+  .office .rowActions button {
+    min-height: 44px;
+  }
+}
+.office .statement {
+  background: linear-gradient(115deg, #0b162b, #193759);
+  color: white;
+  padding: clamp(20px, 3vw, 44px);
+  border: 0;
+}
+.office .statementHead,
+.office .reportTools,
+.office .ratio {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.office .statementHead {
+  justify-content: space-between;
+  color: #ffd28a;
+  letter-spacing: 0.14em;
+  font-weight: 800;
+  font-size: 11px;
+}
+.office .statement select {
+  color: #13233e;
+}
+.office .statement h2 {
+  color: white;
+  font-size: clamp(27px, 4vw, 52px);
+  margin: 12px 0 26px;
+}
+.office .facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid #ffffff40;
+  padding-top: 20px;
+  color: #c2d4ee;
+  gap: 16px;
+  font-size: 13px;
+}
+.office .facts b {
+  display: block;
+  color: white;
+  margin-top: 5px;
+  font-size: 18px;
+}
+.office .reportTools {
+  margin-bottom: 16px;
+}
+.office .reportTools button[aria-pressed="true"] {
+  background: #dfeafd;
+  color: #153567;
+  box-shadow: inset 0 -3px #315c96;
+}
+.office .reportTools button[aria-pressed="false"] {
+  background: transparent;
+}
+.office .reportTools select {
+  margin-left: auto;
+}
+.office .reportScroll {
+  overflow: auto;
+  max-height: 62vh;
+  margin-top: 20px;
+}
+.office .reportScroll table {
+  width: 100%;
+  min-width: 620px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.office .reportScroll :is(td, th) {
+  padding: 15px 12px;
+  border-bottom: 1px solid #e4eaf3;
+}
+.office .reportScroll th:first-child {
+  text-align: left;
+}
+.office .reportScroll thead th {
+  position: sticky;
+  top: 0;
+  background: #f1f5fb;
+  font-size: 12px;
+  color: #405370;
+}
+.office .reportScroll tbody tr:hover {
+  background: #f6faff;
+}
+.office .ratio {
+  justify-content: flex-end;
+}
+.office .ratio progress {
+  width: 75px;
+  height: 9px;
+  accent-color: #315c96;
+}
+@media (max-width: 750px) {
+  .office .facts {
+    grid-template-columns: 1fr 1fr;
+  }
+  .office .reportTools select {
+    margin-left: 0;
+  }
+  .office .facts b {
+    font-size: 15px;
+  }
+}

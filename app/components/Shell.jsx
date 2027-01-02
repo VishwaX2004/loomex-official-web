@@ -47,9 +47,7 @@ function Header({ user, setUser }) {
   const links = () =>
     [
       ["/", "Home"],
-      ["/shop", "Shop"],
-
-      ["/#collections", "Collection"],
+      ["/shop", "Collection"],
       ["/cart", "Cart"],
       ["/about", "About"],
       ["/contact", "Contact"],

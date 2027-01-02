@@ -1,6 +1,7 @@
 ﻿"use client";
 import { useRef, useState, useEffect, useLayoutEffect } from "react";
 
+import { ShopTools, filterProducts } from "../shop/ShopTools";
 import { Buy } from "./Cart";
 import Studio from "./Studio";
 import { motion, useReducedMotion } from "motion/react";
@@ -196,7 +197,7 @@ function Card({ p, index }) {
         )}
       </div>
       <div className="pieceInfo">
-        <p>{p.category}</p>
+        <p>{[p.category, p.productId].filter(Boolean).join(" / ")}</p>
         <h3>
           <Link href={"/product/" + p._id}>{p.name}</Link>
         </h3>
@@ -239,7 +240,7 @@ export function Featured({ mode = "home" }) {
   const { ids } = useSaved(),
     saved = mode === "saved",
     home = mode === "home";
-  const [query, search] = useState("");
+  const [filters, setFilters] = useState({});
   const [items, show] = useState(),
     [error, fail] = useState(""),
     [tick, retry] = useState(0);
@@ -267,13 +268,16 @@ export function Featured({ mode = "home" }) {
     };
     return () => channel.close();
   }, []);
-  const visible = items?.filter(
-    (p) =>
-      (!saved || ids.includes(p._id)) &&
-      p.name.toLowerCase().includes(query.trim().toLowerCase()),
-  );
+  const visible = saved
+    ? items?.filter((p) => ids.includes(p._id))
+    : home
+      ? items
+      : filterProducts(items, filters);
   return (
-    <section className="wrap blockspace" id="featured">
+    <section
+      className={mode === "shop" ? "wrap pt-6 pb-16" : "wrap blockspace"}
+      id="featured"
+    >
       {home ? (
         <>
           <div className="label">
@@ -286,31 +290,21 @@ export function Featured({ mode = "home" }) {
               : "A closer look at our latest selections."}
           </p>
         </>
-      ) : (
+      ) : saved ? (
         <>
           <div className="label">
             <i /> Loomex Apparel
           </div>
-          <h1 className="aboutTitle">{saved ? "Saved designs" : "Shop"}</h1>
-          <p>
-            {saved
-              ? "Your picks are saved in this browser."
-              : "Explore the prints. Tap a heart to save a design."}
-          </p>
-          {!saved && (
-            <div className="flex items-center gap-5 mt-6 flex-wrap">
-              <input
-                type="search"
-                className="max-w-md"
-                aria-label="Search designs"
-                placeholder="Search designs"
-                value={query}
-                onChange={(e) => search(e.target.value)}
-              />
-              <span role="status">{visible?.length ?? 0} designs</span>
-            </div>
-          )}
+          <h1 className="aboutTitle">Saved designs</h1>
+          <p>Your picks are saved in this browser.</p>
         </>
+      ) : (
+        <ShopTools
+          items={items}
+          count={visible?.length}
+          filters={filters}
+          change={setFilters}
+        />
       )}
       {!items && !error ? (
         <LoadingPieces />
@@ -322,8 +316,8 @@ export function Featured({ mode = "home" }) {
               Explore the shop <ArrowRight />
             </Link>
           ) : (
-            <button className="under" onClick={() => search("")}>
-              Clear search
+            <button className="under" onClick={() => setFilters({})}>
+              Reset search and filters
             </button>
           )}
         </div>

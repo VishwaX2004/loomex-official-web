@@ -11,7 +11,12 @@ export default function Login({ register = false }) {
   const { user, setUser } = useContext(Session);
   const router = useRouter();
   useEffect(() => {
-    if (user) router.replace("/");
+    if (user)
+      router.replace(
+        new URLSearchParams(location.search).get("next") === "/checkout"
+          ? "/checkout"
+          : "/",
+      );
   }, [user, router]);
   const ready = user === null;
   const title = register ? "Black Sakura" : "High Tide";
@@ -32,8 +37,8 @@ export default function Login({ register = false }) {
           ? "Enter a valid email address."
           : "Enter a valid email address or admin username.",
       );
-    if (register && (!password.trim() || [...password].length < 12))
-      return fail("Use at least 12 characters.");
+    if (register && (!password.trim() || [...password].length < 8))
+      return fail("Use at least 8 characters.");
     if (!password || new TextEncoder().encode(password).length > 72)
       return fail("Enter your password (up to 72 bytes).");
     setBusy(true);
@@ -84,6 +89,15 @@ export default function Login({ register = false }) {
             <Link
               key={href}
               href={href}
+              onClick={(e) => {
+                if (
+                  new URLSearchParams(location.search).get("next") ===
+                  "/checkout"
+                ) {
+                  e.preventDefault();
+                  router.push(href + "?next=/checkout");
+                }
+              }}
               aria-current={
                 (href === "/register") === register ? "page" : undefined
               }
@@ -130,7 +144,7 @@ export default function Login({ register = false }) {
                 name="password"
                 type={visible ? "text" : "password"}
                 autoComplete={register ? "new-password" : "current-password"}
-                placeholder={register ? "12+ characters" : undefined}
+                placeholder={register ? "8+ characters" : undefined}
                 required
               />
               <button

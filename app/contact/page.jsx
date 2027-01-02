@@ -11,14 +11,12 @@ export default function Contact() {
           Loomex Apparel
         </div>
         <h1 className="aboutTitle">Get in touch</h1>
-        <p>
-          Have a question about a print? Include the design name in your
-          message.
-        </p>
+        <p>Ask about a design, sizing or your order.</p>
         <DirectLinks />
         <SocialLinks />
       </section>
       <div className={styles.formBox}>
+        <h2>Send a message</h2>
         <ContactForm />
       </div>
     </main>

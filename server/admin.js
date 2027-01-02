@@ -19,6 +19,7 @@ export const Admin = mongoose.model(
         match: /^[a-z0-9_.-]{3,40}$/,
       },
       name: text,
+      blocked: { type: Boolean, default: false },
       passwordHash: { ...secret, required: true },
       session: secret,
       expires: { type: Date, select: false },
@@ -31,6 +32,7 @@ export const Admin = mongoose.model(
 const line = new mongoose.Schema(
   {
     name: text,
+    productId: String,
     variant: String,
     quantity: {
       type: Number,
@@ -51,6 +53,11 @@ const line = new mongoose.Schema(
 );
 const orderSchema = new mongoose.Schema(
   {
+    orderId: { type: String, unique: true, sparse: true },
+    draft: { type: String, unique: true, sparse: true },
+    buyer: mongoose.Schema.Types.ObjectId,
+    delivery: Number,
+    method: String,
     customer: text,
     contact: text,
     address: String,
@@ -73,9 +80,8 @@ const orderSchema = new mongoose.Schema(
   { timestamps: true, optimisticConcurrency: true },
 );
 orderSchema.index({ payment: 1, paidAt: -1 });
-orderSchema.index({ payment: 1, paidAt: -1 });
 orderSchema.index({ createdAt: -1 });
-const Order = mongoose.model("Order", orderSchema);
+export const Order = mongoose.model("Order", orderSchema);
 const models = {
   products: Product,
   users: User,
@@ -117,7 +123,7 @@ async function issue(res, a) {
 }
 const dummy = await bcrypt.hash(randomBytes(32).toString("hex"), 12);
 const valid = (p) =>
-  typeof p === "string" && p.trim().length >= 12 && Buffer.byteLength(p) <= 72;
+  typeof p === "string" && p.trim().length >= 8 && Buffer.byteLength(p) <= 72;
 const limit = () =>
   rateLimit({
     windowMs: 900000,
@@ -138,6 +144,7 @@ router.post("/login", limit(), async (req, res) => {
   if (
     !(await bcrypt.compare(password, a?.passwordHash || dummy)) ||
     !a ||
+    a.blocked ||
     (secure && a.change && a.owner)
   )
     return bad(res, "Incorrect username or password.", 401);
@@ -151,7 +158,7 @@ router.use(async (req, res, next) => {
       session: digest(token),
       expires: { $gt: new Date() },
     }).select("+passwordHash"));
-  if (!a) return bad(res, "Please sign in.", 401);
+  if (!a || a.blocked) return bad(res, "Please sign in.", 401);
   req.staff = a;
   next();
 });
@@ -175,7 +182,7 @@ router.post("/password", limit(), async (req, res) => {
   )
     return bad(
       res,
-      "Check your current password and use a different password of 12+ characters (max 72 bytes).",
+      "Check your current password and use a different password of 8+ characters (max 72 bytes).",
     );
   a.passwordHash = await bcrypt.hash(password, 12);
   a.change = false;
@@ -328,7 +335,7 @@ router.get("/:kind", async (req, res) => {
   if (M === User) {
     if (q && mongoose.isObjectIdOrHexString(q))
       filter.$or.at(-1)._id = new mongoose.Types.ObjectId(q);
-    const common = { name: 1, createdAt: 1, updatedAt: 1 };
+    const common = { blocked: 1, name: 1, createdAt: 1, updatedAt: 1 };
     const [result] = await User.aggregate([
       {
         $project: {
@@ -383,7 +390,10 @@ router.post("/:kind/:action", async (req, res) => {
   const { kind, action } = req.params,
     M = req.model,
     b = req.body || {};
-  if (!["create", "edit", "delete"].includes(action) || kind === "inquiries")
+  if (
+    !["create", "edit", "delete", "block", "unblock"].includes(action) ||
+    kind === "inquiries"
+  )
     return bad(res, "Action unavailable.");
   const fresh = action === "create";
   if (!fresh && !mongoose.isObjectIdOrHexString(b._id))
@@ -395,6 +405,22 @@ router.post("/:kind/:action", async (req, res) => {
   if (doc.owner) return bad(res, "Owner account is protected.", 403);
   if (!fresh && doc.updatedAt?.toISOString() !== b.updatedAt)
     return bad(res, "Record changed. Refresh and retry.", 409);
+  if (action === "block" || action === "unblock") {
+    if (M !== User && M !== Admin) return bad(res, "Invalid account.");
+    const update = {
+      $set: { blocked: action === "block" },
+      ...(M === User
+        ? { $inc: { sessionVersion: 1 } }
+        : { $unset: { session: 1, expires: 1 } }),
+    };
+    const result = await M.updateOne(
+      { _id: doc._id, updatedAt: doc.updatedAt },
+      update,
+    );
+    return result.matchedCount
+      ? ok(res, null)
+      : bad(res, "Refresh and retry.", 409);
+  }
   if (action === "delete") {
     const result = await M.deleteOne({
       _id: doc._id,
@@ -409,7 +435,7 @@ router.post("/:kind/:action", async (req, res) => {
   if (M === User || M === Admin) {
     if (fresh || b.password) {
       if (!valid(b.password))
-        return bad(res, "Use 12+ characters (max 72 bytes).");
+        return bad(res, "Use 8+ characters (max 72 bytes).");
       doc.passwordHash = await bcrypt.hash(b.password, 12);
       if (M === User && !fresh)
         doc.sessionVersion = (doc.sessionVersion || 0) + 1;
@@ -443,10 +469,12 @@ router.post("/:kind/:action", async (req, res) => {
     if (doc.payment === "Paid" && doc.status === "Cancelled")
       return bad(res, "Resolve payment before cancelling.");
     doc.total =
+      (doc.delivery || 0) +
       doc.lines.reduce(
         (sum, l) => sum + Math.round(l.price * 100) * l.quantity,
         0,
-      ) / 100;
+      ) /
+        100;
     doc.paidAt = doc.payment === "Paid" ? doc.paidAt || new Date() : undefined;
   }
   if (!fresh) doc.$where = { updatedAt: doc.updatedAt };
