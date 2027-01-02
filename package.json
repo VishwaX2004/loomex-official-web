@@ -1,8 +1,6 @@
 {
   "name": "web",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
   "scripts": {
     "dev": "next dev -H localhost -p 5173",
     "build": "next build",
@@ -12,8 +10,6 @@
     "test": "node server/test.js",
     "catalog": "node server/catalog.js --import"
   },
-  "keywords": [],
-  "author": "",
   "license": "ISC",
   "dependencies": {
     "@fontsource-variable/manrope": "^6.0.0",

@@ -504,7 +504,7 @@ function Summary({ data: d, days, go }) {
         </label>
       )}
       <div className="metrics">
-        {cards.map(([Icon, title, value, caption, target], i) => (
+        {cards.map(([Icon, title, value, caption, target]) => (
           <button key={title} onClick={() => go(target)}>
             <ArrowUpRight size={16} />
             <i>

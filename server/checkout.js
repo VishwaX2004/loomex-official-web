@@ -176,6 +176,6 @@ router.post(
     res.json({ data: { orderId: order.orderId } });
   },
 );
-router.use((e, req, res, next) =>
+router.use((e, _req, res, next) =>
   e.checkout ? res.status(400).json({ error: e.message }) : next(e),
 );

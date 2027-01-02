@@ -12,7 +12,7 @@ Object.assign(process.env, {
   APP_ORIGIN: "http://localhost:5173",
 });
 const { app } = await import("./app.js");
-const { connect, User, Product } = await import("./db.js");
+const { connect, Product } = await import("./db.js");
 const server = app.listen(0, "127.0.0.1");
 try {
   await connect();
@@ -176,7 +176,7 @@ try {
   await mongoose.model("Order").deleteMany({ buyer: me._id });
   console.log("Checkout passed");
   app.locals.imageStore = {
-    async upload(path, bytes) {
+    async upload(_path, bytes) {
       assert.equal(bytes.toString("ascii", 8, 12), "WEBP");
       return { error: null };
     },

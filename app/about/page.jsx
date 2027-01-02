@@ -15,7 +15,7 @@ export default function Page() {
         </p>
       </section>
       <section className="grid md:grid-cols-2 gap-10 items-center border-t border-slate-200 pt-10">
-        <Art item={[8, "Koi Current"]} />
+        <Art title="Koi Current" />
         <div>
           <div className="label">
             <i /> Inside the print

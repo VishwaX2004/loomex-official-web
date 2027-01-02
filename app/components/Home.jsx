@@ -35,7 +35,7 @@ const looks = [
   [8, "Koi Current"],
   [1, "Azure Phantom"],
 ];
-export function Art({ item: [, title], lazy = false }) {
+export function Art({ title }) {
   return (
     <img
       src={productImage(title)}
@@ -44,7 +44,6 @@ export function Art({ item: [, title], lazy = false }) {
       width="1536"
       height="1024"
       alt={title + " tee mockup, front and back"}
-      loading={lazy ? "lazy" : "eager"}
     />
   );
 }

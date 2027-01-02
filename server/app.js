@@ -136,10 +136,10 @@ app.use(
 );
 app.use("/api/admin", admin);
 const ready = () => mongoose.connection.readyState === 1;
-app.get("/api/health", (req, res) =>
+app.get("/api/health", (_req, res) =>
   res.json({ data: { database: ready(), logo } }),
 );
-app.post("/api/auth/logout", (req, res) =>
+app.post("/api/auth/logout", (_req, res) =>
   res.clearCookie(cookie, options).json({ data: null }),
 );
 // Only customer sessions and checkout depend on the JWT signing key.
@@ -389,8 +389,8 @@ app.post(
     startSession(res, u);
   },
 );
-app.use("/api", (req, res) => fail(res, 404, "Unknown endpoint"));
-app.use((err, req, res, next) => {
+app.use("/api", (_req, res) => fail(res, 404, "Unknown endpoint"));
+app.use((err, _req, res, _next) => {
   if (err.status === 400 || err.status === 413)
     return fail(res, err.status, "Invalid request.");
   fail(

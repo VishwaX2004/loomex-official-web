@@ -23,7 +23,6 @@ function Header({ user, setUser }) {
     [error, setError] = useState("");
   const reduced = useReducedMotion(),
     pathname = usePathname(),
-    [hash, setHash] = useState(""),
     trigger = useRef();
   useEffect(() => {
 
@@ -34,14 +33,6 @@ function Header({ user, setUser }) {
   }, []);
   useEffect(() => {
     toggle(false);
-    const sync = () => setHash(window.location.hash);
-    sync();
-    window.addEventListener("popstate", sync);
-    window.addEventListener("hashchange", sync);
-    return () => {
-      window.removeEventListener("popstate", sync);
-      window.removeEventListener("hashchange", sync);
-    };
   }, [pathname]);
   const links = () =>
     [
@@ -54,10 +45,9 @@ function Header({ user, setUser }) {
       <Link
         key={to}
         href={to}
-        aria-current={pathname + hash === to ? "page" : undefined}
+        aria-current={pathname === to ? "page" : undefined}
         onClick={() => {
           toggle(false);
-          setHash(to.includes("#") ? to.slice(1) : "");
           if (to === "/" && pathname === "/") window.scrollTo({ top: 0 });
         }}
       >
@@ -88,7 +78,6 @@ function Header({ user, setUser }) {
           href="/"
           onClick={() => {
             toggle(false);
-            setHash("");
             window.scrollTo({ top: 0 });
           }}
           className="brand flex items-center gap-3"

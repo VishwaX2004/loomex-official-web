@@ -483,7 +483,7 @@ router.post("/:kind/:action", async (req, res) => {
   await doc.save();
   ok(res, { id: doc.id });
 });
-router.use((e, req, res, next) => {
+router.use((e, _req, res, next) => {
   if (e.code === 11000)
     return bad(res, "That email or username already exists.", 409);
   if (e instanceof mongoose.Error.ValidationError)
