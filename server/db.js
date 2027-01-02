@@ -1,13 +1,10 @@
 import { isProductImage } from "../app/productImages.js";
 import { readFileSync } from "node:fs";
 import dotenv from "dotenv";
-import { fileURLToPath } from "node:url";
+
 import mongoose from "mongoose";
 import validator from "validator";
-dotenv.config({
-  path: fileURLToPath(new URL("../.env", import.meta.url)),
-  quiet: true,
-});
+if (!process.env.NEXT_RUNTIME) dotenv.config({ quiet: true });
 mongoose.set("bufferCommands", false);
 export const connect = () =>
   mongoose.connect(
@@ -20,7 +17,7 @@ export const connect = () =>
     },
   );
 const label = { type: String, trim: true, required: true, maxLength: 180 };
-export const User = mongoose.model(
+export const User = mongoose.models.User || mongoose.model(
   "User",
   new mongoose.Schema(
     {
@@ -94,7 +91,7 @@ const schema = new mongoose.Schema(
   { timestamps: true },
 );
 schema.index({ active: 1, createdAt: -1 });
-const Counter = mongoose.model(
+const Counter = mongoose.models.Counter || mongoose.model(
   "Counter",
   new mongoose.Schema({ _id: String, value: Number }),
 );
@@ -109,8 +106,8 @@ export async function nextCode(prefix, length) {
 schema.pre("save", async function () {
   if (!this.productId) this.productId = await nextCode("L", 4);
 });
-export const Product = mongoose.model("Product", schema);
-export const Inquiry = mongoose.model(
+export const Product = mongoose.models.Product || mongoose.model("Product", schema);
+export const Inquiry = mongoose.models.Inquiry || mongoose.model(
   "Inquiry",
   new mongoose.Schema(
     {

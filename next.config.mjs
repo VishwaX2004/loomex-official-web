@@ -1,8 +1,6 @@
 ﻿const storage = "https://nrxysqtqnvufgrjrxyer.supabase.co";
-const apiPort = Number(process.env.API_PORT || 5000);
-if (!Number.isInteger(apiPort) || apiPort < 1 || apiPort > 65535)
-  throw Error("Invalid API_PORT");
 export default {
+  serverExternalPackages: ["express", "mongoose", "bcrypt", "sharp", "express-rate-limit"],
   devIndicators: false,
   poweredByHeader: false,
   images: {
@@ -44,14 +42,6 @@ export default {
             value: "public, max-age=86400, stale-while-revalidate=604800",
           },
         ],
-      },
-    ];
-  },
-  async rewrites() {
-    return [
-      {
-        source: "/api/:path*",
-        destination: "http://127.0.0.1:" + apiPort + "/api/:path*",
       },
     ];
   },

@@ -8,7 +8,7 @@ import { Product, User, Inquiry } from "./db.js";
 
 const text = { type: String, required: true, trim: true, maxLength: 180 };
 const secret = { type: String, select: false };
-export const Admin = mongoose.model(
+export const Admin = mongoose.models.Admin || mongoose.model(
   "Admin",
   new mongoose.Schema(
     {
@@ -81,7 +81,7 @@ const orderSchema = new mongoose.Schema(
 );
 orderSchema.index({ payment: 1, paidAt: -1 });
 orderSchema.index({ createdAt: -1 });
-export const Order = mongoose.model("Order", orderSchema);
+export const Order = mongoose.models.Order || mongoose.model("Order", orderSchema);
 const models = {
   products: Product,
   users: User,

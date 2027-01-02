@@ -2,7 +2,7 @@
 
 Next.js App Router, React, Tailwind and Motion in app/. Account pages at /login and /register share Login.jsx. POST /api/auth/register requires a name, an email and a password of at least 8 characters (72 bytes maximum). It signs the new user in immediately. Email ownership is not verified. The /shop and /saved pages use GET /api/products for all active designs. Hearts store product IDs in browser local storage. /about presents the brand and artwork. The shared app/layout.jsx wraps all pages. In app/components, Shell.jsx owns navigation and the session. Home.jsx contains the carousel, cards and collections. Login.jsx handles the form. Public assets are in public. Replace Art with a model viewer only when real models exist. The current mockups are flat front and back images.
 
-server/app.js contains the Express routes and protections. db.js loads the single root .env and defines the Mongoose models. server.js starts the API and retries failed initial connections. user.js creates development accounts. catalog.js imports the ten supplied previews. test.js runs against an isolated temporary MongoDB.
+server/app.js contains the Express routes and protections. db.js loads the single root .env and defines the Mongoose models. The Next.js API handler connects to MongoDB on demand. user.js creates development accounts. catalog.js imports the ten supplied previews. test.js runs against an isolated temporary MongoDB.
 
 ## Windows development
 
@@ -17,7 +17,7 @@ The original workspace already has dependencies and configuration. Do not overwr
 
     npm.cmd run dev
 
-Open http://localhost:5173 and /login. Next.js proxies /api to Express on 127.0.0.1 using API_PORT. Use localhost exactly. To create a user in the configured development database, open a second terminal in the root:
+Open http://localhost:5173 and /login. Next.js serves Express directly through pages/api/[...path].js. Use localhost exactly. To create a user in the configured development database, open a second terminal in the root:
 
     npm.cmd run user
 
@@ -25,7 +25,7 @@ Enter a name, unique email and masked password (at least 8 characters, at most 7
 
 ## One root .env
 
-- NODE_ENV=development, API_PORT=5000, APP_ORIGIN=http://localhost:5173 without a trailing slash. The browser always uses /api. Rebuild if API_PORT changes.
+- NODE_ENV=development, APP_ORIGIN=http://localhost:5173 without a trailing slash. The browser always uses /api. 
 - JWT_SECRET must be a private random value of at least 32 characters. Rotating it invalidates all sessions.
 - MONGODB_URI_FILE optionally points to a protected file containing the Atlas URI. This takes precedence and selects database loomex. The original workspace uses this option with the OpenBot Vault. Keep it blank to use MONGODB_URI instead. Never commit secrets or place them in NEXT_PUBLIC_ fields.
 - SUPABASE_URL is the project base URL and SUPABASE_BUCKET the public image bucket name. Set both for uploads along with the server-only storage key. Manual public image delivery needs no API key. Restart after configuration changes.
@@ -50,7 +50,7 @@ Run npm.cmd run catalog once for an empty development database if you want the t
     npm.cmd run build
     npm.cmd start
 
-Tests download a MongoDB binary on first use. They never use Atlas. Next.js builds into .next. Stop dev before start. Development uses localhost:5173. Production uses npm start with PORT supplied by the host (default 3000). Keep Express on loopback in the same container, with API_PORT identical during build and runtime. Allow only the HTTPS reverse proxy to access the frontend. Use npm ci before building, then npm run build and npm start. Set the proxy body limit above 8 MB and persist the Next.js image cache where possible. For production use NODE_ENV=production, a new secret, a same-origin HTTPS reverse proxy to the loopback server and the exact HTTPS APP_ORIGIN. Configure trusted proxy hops for the actual deployment before relying on IP limits behind a proxy. Multiple instances require a shared rate-limit store.
+Tests download a MongoDB binary on first use. They never use Atlas. Next.js builds into .next. Stop dev before start. Development uses localhost:5173. Production uses npm start with PORT supplied by the host (default 3000). No separate API process is required. Allow only the HTTPS reverse proxy to access the frontend. Use npm ci before building, then npm run build and npm start. Set the proxy body limit above 8 MB and persist the Next.js image cache where possible. For production use NODE_ENV=production, a new secret, a same-origin HTTPS reverse proxy to the loopback server and the exact HTTPS APP_ORIGIN. Configure trusted proxy hops for the actual deployment before relying on IP limits behind a proxy. Multiple instances require a shared rate-limit store.
 
 GET /api/health reports database readiness and the logo URL. GET /api/products/featured returns active records. GET /api/auth/me returns a user or null. POST /api/auth/login and /logout require same-origin JSON and X-Loomex: 1. No cross-origin access is enabled. Login is limited to ten attempts per IP per 15 minutes. The HTTP-only Strict cookie expires after two hours. Logout clears the browser cookie. A previously copied token remains valid until expiry.
 
