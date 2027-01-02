@@ -20,12 +20,58 @@ const {
   SUPABASE_BUCKET: bucket,
 } = process.env;
 const secure = NODE_ENV === "production";
-const origin = APP_ORIGIN?.trim().replace(/\/+$/, "") ||
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? "https://" + process.env.VERCEL_PROJECT_PRODUCTION_URL : "");
+
+// Validate JWT_SECRET at module load (required for all authenticated endpoints)
 if (!key || key.trim().length < 32)
   throw Object.assign(new Error("Check JWT_SECRET"), { code: "JWT_SECRET_INVALID" });
-if (!origin || (secure && (!origin.startsWith("https://") || new URL(origin).origin !== origin)))
-  throw Object.assign(new Error("Check APP_ORIGIN"), { code: "APP_ORIGIN_INVALID" });
+
+// Defer APP_ORIGIN validation to request time for better error handling in serverless
+// Serverless functions can't fail at module load; they must handle errors at runtime
+let cachedOrigin = null;
+let originValidated = false;
+let originValidationError = null;
+
+function validateAndGetOrigin() {
+  if (originValidated) {
+    if (originValidationError) throw originValidationError;
+    return cachedOrigin;
+  }
+  
+  try {
+    const origin = APP_ORIGIN?.trim().replace(/\/+$/, "") ||
+      (process.env.VERCEL_PROJECT_PRODUCTION_URL ? "https://" + process.env.VERCEL_PROJECT_PRODUCTION_URL : "");
+    
+    // Validate: must exist, must start with https in production, must be a valid URL origin
+    if (!origin) {
+      throw Object.assign(new Error("Check APP_ORIGIN"), { code: "APP_ORIGIN_INVALID" });
+    }
+    
+    if (secure) {
+      if (!origin.startsWith("https://")) {
+        throw Object.assign(new Error("Check APP_ORIGIN (must use https in production)"), { code: "APP_ORIGIN_INVALID" });
+      }
+      
+      try {
+        const url = new URL(origin);
+        // Ensure the origin is in canonical form: scheme://host[:port]
+        if (url.origin !== origin) {
+          throw Object.assign(new Error("Check APP_ORIGIN (must be a valid origin in https://host:port format)"), { code: "APP_ORIGIN_INVALID" });
+        }
+      } catch (err) {
+        if (err.code === "APP_ORIGIN_INVALID") throw err;
+        throw Object.assign(new Error("Check APP_ORIGIN (must be a valid URL)"), { code: "APP_ORIGIN_INVALID" });
+      }
+    }
+    
+    cachedOrigin = origin;
+    originValidated = true;
+    return cachedOrigin;
+  } catch (err) {
+    originValidationError = err;
+    originValidated = true;
+    throw err;
+  }
+}
 const options = { httpOnly: true, sameSite: "strict", secure, path: "/" };
 const cookie = secure ? "__Host-loomex" : "loomex";
 const dummy = await bcrypt.hash(randomBytes(32).toString("hex"), 12);
@@ -51,17 +97,25 @@ app.use(
   "/api",
   (req, res, next) => {
     res.set("Cache-Control", "no-store");
-    if (
-      req.method === "POST" &&
-      (req.get("origin") !== origin ||
-        req.get("x-loomex") !== "1" ||
-        !(
-          req.is("application/json") ||
-          (["/admin/images", "/account/photo"].includes(req.path) &&
-            req.is("application/octet-stream"))
-        ))
-    )
-      return fail(res, 403, "Request origin or format rejected.");
+    if (req.method === "POST") {
+      try {
+        const origin = validateAndGetOrigin();
+        if (
+          req.get("origin") !== origin ||
+          req.get("x-loomex") !== "1" ||
+          !(
+            req.is("application/json") ||
+            (["/admin/images", "/account/photo"].includes(req.path) &&
+              req.is("application/octet-stream"))
+          )
+        )
+          return fail(res, 403, "Request origin or format rejected.");
+      } catch (err) {
+        console.error("APP_ORIGIN validation failed:", err.code, err.message);
+        // For POST requests, require a valid origin; return 403 to avoid leaking internal errors
+        return fail(res, 403, "Request origin or format rejected.");
+      }
+    }
     next();
   },
   express.json({ limit: "32kb" }),
@@ -137,6 +191,10 @@ app.get(["/api/products", "/api/products/:id"], async (req, res) => {
 });
 let userIndexes;
 function startSession(res, user) {
+  if (!key || key.trim().length < 32) {
+    console.error("JWT_SECRET missing or invalid; cannot create session");
+    return fail(res, 500, "Session creation failed. Please check server configuration.");
+  }
   res
     .cookie(
       cookie,

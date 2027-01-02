@@ -45,10 +45,11 @@ export default async function handler(req, res) {
     });
   } catch (error) {
     console.error(
-      "API startup failed",
+      "API handler error",
       stage,
       error.name,
       error.code || error.cause?.code || "unknown",
+      error.message,
     );
     if (!res.headersSent) {
       res.statusCode = 503;
