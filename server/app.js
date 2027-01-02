@@ -115,28 +115,9 @@ app.use(
           (["/admin/images", "/account/photo"].includes(req.path) &&
             req.is("application/octet-stream"));
 
-        // For same-origin requests, origin header may be omitted by browser
-        // In that case, we accept the request if it has valid content type and x-loomex header
-        const isSameOrigin = !requestOrigin;
-        const originValid = isSameOrigin || requestOrigin === validOrigin;
-
-        console.debug("POST /api request check:", {
-          path: req.path,
-          validOrigin,
-          requestOrigin,
-          isSameOrigin,
-          originValid,
-          xLoomexHeader,
-          contentType: req.get("content-type"),
-          hasValidContent,
-        });
-
+        const originValid = requestOrigin === validOrigin;
         if (!originValid || xLoomexHeader !== "1" || !hasValidContent) {
-          console.warn("POST request rejected for:", req.path, {
-            originValid,
-            xLoomex: xLoomexHeader === "1",
-            validContent: hasValidContent,
-          });
+
           return fail(res, 403, "Request origin or format rejected.");
         }
       } catch (err) {

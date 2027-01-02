@@ -1,9 +1,9 @@
 {
   "buildCommand": "npm run build",
-  "installCommand": "npm ci",
+  "installCommand": "npm ci --include=dev",
   "framework": "nextjs",
   "functions": {
-    "pages/api/[...path].js": {
+    "pages/api/**/*.js": {
       "maxDuration": 30
     }
   }
