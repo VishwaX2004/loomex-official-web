@@ -884,9 +884,10 @@ main:has(.hero) {
       scale: 1;
     }
   }
+  :root { --page-entry: surfaceRise .68s cubic-bezier(.28,.1,.24,1) backwards; }
   /* Animate route content only, leaving persistent navigation in place. */
   main:not(.office), main.office.gate > section, main.office > .desk {
-    animation: surfaceRise .36s cubic-bezier(.22,.8,.3,1) backwards;
+    animation: var(--page-entry);
   }
   .piecePlaceholder > div + div {
     position: relative;
@@ -903,10 +904,10 @@ main:has(.hero) {
       transparent 76%
     );
     pointer-events: none;
-    animation: polish 1.65s ease-in-out infinite;
+    animation: polish 1.95s ease-in-out infinite;
   }
   .pieceImage.loaded {
-    animation: develop 0.28s cubic-bezier(.22,.7,.32,1);
+    animation: develop 0.46s cubic-bezier(.22,.7,.32,1);
   }
   .btn svg {
     transition: translate 0.28s ease;
@@ -1230,7 +1231,7 @@ body:has(.pieceDialog[open]) {
   .cartLine,
   .cartGrid aside,
   .buy a {
-    animation: surfaceRise 0.42s ease-out;
+    animation: var(--page-entry);
   }
 }
 @media (max-width: 960px) {
@@ -1421,6 +1422,13 @@ body:has(dialog[open]) {
 
 @media (prefers-reduced-motion: no-preference) {
   .collectionEntry > .collectionResults {
-    animation: surfaceRise .26s cubic-bezier(.22,.8,.3,1) backwards;
+    animation: var(--page-entry);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .piece {
+    opacity: 1 !important;
+    transform: none !important;
   }
 }

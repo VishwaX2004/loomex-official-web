@@ -352,18 +352,22 @@ export function Featured({ mode = "home" }) {
 }
 function Reveal({ children, as: Element = motion.div, index = 0, className }) {
   const reduced = useReducedMotion();
+  const card = className === "piece";
+  const visible = { opacity: 1, y: 0, scale: 1 };
   return (
     <Element
       className={className}
-      initial={
-        reduced ? false : { opacity: 0.65, y: 8 }
-      }
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "0px 0px 100px 0px" }}
+      initial={reduced ? false : { opacity: 0.6, y: card ? 22 : 10, scale: card ? 0.94 : 1 }}
+      animate={reduced ? visible : undefined}
+      whileInView={visible}
+      viewport={{ once: true, amount: card ? 0.06 : 0 }}
       transition={{
-        duration: reduced ? 0 : 0.32,
-        delay: reduced ? 0 : (index % 3) * 0.018,
-        ease: [0.2, 0.75, 0.25, 1],
+        duration: reduced ? 0 : 0.62,
+        delay: reduced || !card ? 0 : (index % 3) * 0.045,
+        ease: [0.22, 0.72, 0.25, 1],
+        ...(card && !reduced && {
+          scale: { duration: 0.62, delay: (index % 3) * 0.045, ease: [0.24, 1.35, 0.42, 1] },
+        }),
       }}
     >
       {children}
