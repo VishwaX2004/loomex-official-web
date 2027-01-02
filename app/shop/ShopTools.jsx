@@ -71,7 +71,10 @@ export function ShopTools({ items = [], count, filters: f, change }) {
   return (
     <div className={css.shop}>
       <div className={css.banner}>
-        {art && <Thumbnail loading="eager" fetchPriority="high" alt="" sizes="(max-width: 700px) 110vw, 80vw" src={art} />}
+        {art && <Thumbnail key={art} loading="eager" fetchPriority="high" alt="" sizes="(max-width: 700px) 110vw, 80vw" src={art}
+          onLoad={(event) => event.currentTarget.classList.add(css.artReady)}
+          onError={(event) => { event.currentTarget.hidden = true; }}
+        />}
         <div>
           <small>LOOMEX / APPAREL</small>
           <h1>The collection</h1>

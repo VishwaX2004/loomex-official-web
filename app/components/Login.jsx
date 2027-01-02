@@ -1,11 +1,9 @@
 ﻿"use client";
-import { useReducedMotion } from "./useReducedMotion";
 import Link from "next/link";
 import { Session } from "./Shell";
 import { useRouter } from "next/navigation";
 import { useContext, useEffect, useState } from "react";
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
-import { motion } from "motion/react";
 import Studio from "./Studio";
 import { api } from "./api";
 function returnPath() {
@@ -21,7 +19,6 @@ export default function Login({ register = false }) {
   }, [user, router]);
   const ready = user === null;
   const title = register ? "Black Sakura" : "High Tide";
-  const reduced = useReducedMotion();
   const [visible, toggle] = useState(false),
     [busy, setBusy] = useState(false),
     [error, fail] = useState("");
@@ -72,16 +69,7 @@ export default function Login({ register = false }) {
         <Studio title={title} index={register ? 2 : 1} direction={1} />
         <h2>{title}</h2>
       </div>
-      <motion.form
-        initial={
-          reduced
-            ? false
-            : { opacity: 0.2, y: 18, rotateX: 8, rotateY: -5, scale: 0.97 }
-        }
-        style={{ transformPerspective: 1100 }}
-        transition={{ duration: 0.65, ease: [0.2, 0.75, 0.22, 1] }}
-        animate={{ opacity: 1, y: 0, rotateX: 0, rotateY: 0, scale: 1 }}
-        onSubmit={submit}
+      <form onSubmit={submit}
         noValidate
       >
         <nav aria-label="Account access">
@@ -183,7 +171,7 @@ export default function Login({ register = false }) {
               : "Log in"}{" "}
           <ArrowRight />
         </button>
-      </motion.form>
+      </form>
     </main>
   );
 }

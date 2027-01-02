@@ -819,7 +819,7 @@ export default function Office() {
           <span>Sign out</span>
         </button>
       </aside>
-      <div className="desk">
+      <div className="desk" key={k}>
         <small>LOOMEX APPAREL / {staff.username}</small>
         <div className="officeRow">
           <h1>{label(k)}</h1>

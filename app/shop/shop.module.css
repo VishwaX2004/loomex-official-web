@@ -213,3 +213,13 @@
     grid-column: 1/-1;
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes printEnter {
+    from { opacity: .12; translate: 10px 0; }
+    to { opacity: 1; translate: 0 0; }
+  }
+  .shop .banner img.artReady {
+    animation: printEnter .44s cubic-bezier(.22,.8,.3,1) backwards;
+  }
+}

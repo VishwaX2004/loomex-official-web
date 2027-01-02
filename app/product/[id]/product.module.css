@@ -177,12 +177,12 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .layout {
-    animation: appear 0.52s ease-out;
+    animation: appear .3s cubic-bezier(.22,.8,.3,1);
   }
   @keyframes appear {
     from {
-      opacity: 0.25;
-      transform: perspective(1100px) translateY(14px) rotateX(3deg);
+      opacity: 0.72;
+      transform: translateY(6px);
     }
   }
   @media (hover: hover) {

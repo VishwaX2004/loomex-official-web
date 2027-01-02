@@ -76,11 +76,7 @@ function Hero() {
   }
   return (
     <section className="wrap hero">
-      <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-      >
+      <div className="heroCopy">
         <div className="label">
           <i /> Graphic streetwear
         </div>
@@ -101,7 +97,7 @@ function Hero() {
             Collection <ArrowUpRight />
           </a>
         </div>
-      </motion.div>
+      </div>
       <figure aria-label="Graphic tee showcase" aria-roledescription="carousel">
         <Studio
           title={looks[i][1]}
@@ -273,7 +269,7 @@ export function Featured({ mode = "home" }) {
       : filterProducts(items, filters);
   return (
     <section
-      className={mode === "shop" ? "wrap pt-6 pb-16" : "wrap blockspace"}
+      className={mode === "shop" ? "wrap collectionEntry pt-6 pb-16" : "wrap blockspace"}
       id="featured"
     >
       {home ? (
@@ -320,7 +316,7 @@ export function Featured({ mode = "home" }) {
           )}
         </div>
       ) : visible?.length ? (
-        <div className={gridClass}>
+        <div className={gridClass + (mode === "shop" ? " collectionResults" : "")}>
           {visible.map((p, index) => (
             <Card priority={!home && index < 3} index={index} key={p._id} p={p} />
           ))}
@@ -360,14 +356,13 @@ function Reveal({ children, as: Element = motion.div, index = 0, className }) {
     <Element
       className={className}
       initial={
-        reduced ? false : { opacity: 0.12, y: 24, rotateX: 7, scale: 0.975 }
+        reduced ? false : { opacity: 0.65, y: 8 }
       }
-      style={{ transformPerspective: 1000 }}
-      whileInView={{ opacity: 1, y: 0, rotateX: 0, scale: 1 }}
-      viewport={{ once: true, margin: "0px 0px 36px 0px" }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "0px 0px 100px 0px" }}
       transition={{
         duration: reduced ? 0 : 0.32,
-        delay: reduced ? 0 : (index % 3) * 0.035,
+        delay: reduced ? 0 : (index % 3) * 0.018,
         ease: [0.2, 0.75, 0.25, 1],
       }}
     >

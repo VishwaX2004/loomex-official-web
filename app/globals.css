@@ -701,16 +701,16 @@ main:has(.hero) {
   transform-origin: 50% 90%;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .hero h1 span {
-    animation: lineRise 0.7s cubic-bezier(0.2, 0.76, 0.23, 1) both;
+  .heroCopy > :is(.label,p,.actions), .hero h1 span {
+    animation: lineRise 0.38s cubic-bezier(0.2, 0.76, 0.23, 1) both;
   }
   .hero h1 span:last-child {
-    animation-delay: 0.11s;
+    animation-delay: 0.045s;
   }
   @keyframes lineRise {
     from {
-      transform: translateY(15px) rotateX(-48deg);
-      opacity: 0;
+      transform: translateY(7px);
+      opacity: 0.68;
     }
     to {
       transform: none;
@@ -858,8 +858,8 @@ main:has(.hero) {
 @media (prefers-reduced-motion: no-preference) {
   @keyframes surfaceRise {
     from {
-      opacity: 0.15;
-      transform: perspective(1100px) translateY(20px) rotateX(5deg) scale(0.985);
+      opacity: 0.72;
+      transform: translateY(6px);
     }
     to {
       opacity: 1;
@@ -876,46 +876,37 @@ main:has(.hero) {
   }
   @keyframes develop {
     from {
-      opacity: 0.25;
-      scale: 0.96;
+      opacity: 0.62;
+      scale: 0.992;
     }
     to {
       opacity: 1;
       scale: 1;
     }
   }
-  .bar,
-  main.wrap > section:first-child,
-  .login .panel,
-  main.wrap:not(.login) > div:nth-child(2),
-  #featured > .label,
-  #featured > h1,
-  #featured > p,
-  #featured > .flex,
-  .empty {
-    animation: surfaceRise 0.58s cubic-bezier(0.2, 0.75, 0.25, 1) backwards;
+  /* Animate route content only, leaving persistent navigation in place. */
+  main:not(.office), main.office.gate > section, main.office > .desk {
+    animation: surfaceRise .36s cubic-bezier(.22,.8,.3,1) backwards;
   }
-  main.wrap:not(.login) > div:nth-child(2),
-  #featured > p {
-    animation-delay: 80ms;
+  .piecePlaceholder > div + div {
+    position: relative;
+    overflow: hidden;
   }
-  #featured > .flex {
-    animation-delay: 130ms;
-  }
-  .piecePlaceholder .photo::after {
+  .piecePlaceholder > div::after {
     content: "";
     position: absolute;
     inset: 0;
     background: linear-gradient(
       110deg,
       transparent 24%,
-      #ffffffce,
+      #ffffff95,
       transparent 76%
     );
-    animation: polish 1.6s ease-in-out infinite;
+    pointer-events: none;
+    animation: polish 1.65s ease-in-out infinite;
   }
   .pieceImage.loaded {
-    animation: develop 0.52s ease-out;
+    animation: develop 0.28s cubic-bezier(.22,.7,.32,1);
   }
   .btn svg {
     transition: translate 0.28s ease;
@@ -1426,4 +1417,10 @@ body:has(dialog[open]) {
     letter-spacing: -0.015em;
   }
   header .mobile a::after { bottom: 5px; border-radius: 3px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .collectionEntry > .collectionResults {
+    animation: surfaceRise .26s cubic-bezier(.22,.8,.3,1) backwards;
+  }
 }

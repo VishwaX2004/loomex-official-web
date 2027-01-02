@@ -60,7 +60,7 @@
 }
 .entry {
   inset: 7% 9% 11%;
-  animation: arrive 1s cubic-bezier(0.17, 0.8, 0.24, 1) both;
+  animation: arrive 0.46s cubic-bezier(0.17, 0.8, 0.24, 1) both;
 }
 .frame {
   transform: rotateX(4deg) rotateY(-10deg) rotateZ(3deg);
@@ -154,8 +154,8 @@
 }
 @keyframes arrive {
   from {
-    opacity: 0;
-    transform: translate3d(8%, 6%, -210px) rotateY(20deg) rotateX(-8deg);
+    opacity: 0.72;
+    transform: translate3d(0, 9px, 0) scale(0.988);
   }
   to {
     opacity: 1;
