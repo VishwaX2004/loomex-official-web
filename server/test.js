@@ -27,6 +27,12 @@ try {
       },
       body: Buffer.isBuffer(body) ? body : JSON.stringify(body),
     });
+  for (const endpoint of ["auth/me", "admin/summary", "checkout/OC001"]) {
+    assert.equal((await request(endpoint)).headers.get("cache-control"), "no-store");
+  }
+  const catalog = await request("products");
+  assert.match(catalog.headers.get("cache-control"), /must-revalidate/);
+  assert.equal((await request("products", undefined, {"cache-control": "max-age=0", "if-none-match": catalog.headers.get("etag")})).status, 304);
   const inquiry = {
     name: "Test",
     email: "test@example.org",

@@ -89,7 +89,7 @@ export default function Studio({ title, index, direction, step }) {
               </div>
             </div>
             <div className={styles.tag} aria-hidden="true">
-              <img src="/logo.png" alt="" draggable="false" />
+              <img src="/brand.webp" alt="" draggable="false" />
             </div>
           </div>
         </div>

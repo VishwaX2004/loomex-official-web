@@ -4,7 +4,8 @@ import PageBanner from "./PageBanner";
 import Link from "next/link";
 import { ShoppingBag, Minus, Plus, Trash2, Shirt, Check } from "lucide-react";
 import { api } from "./api";
-import { isProductImage, responsiveSet } from "../productImages";
+import Thumbnail from "./Thumbnail";
+import { isProductImage } from "../productImages";
 const Cart = createContext(null);
 const key = "loomex.cart.v1";
 export const useCart = () => useContext(Cart);
@@ -322,10 +323,9 @@ export function CartPage() {
                 <article key={id} className="cartLine">
                   {isProductImage(src) ? (
                     <Link href={"/product/" + p._id}>
-                      <img
-                        alt={name}
+                      <Thumbnail alt={name}
                         src={src}
-                        srcSet={responsiveSet(src)}
+                        loading="lazy"
                         sizes="160px"
                       />
                     </Link>

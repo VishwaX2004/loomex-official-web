@@ -3,6 +3,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { ArrowLeft, Maximize2, Shirt, X } from "lucide-react";
+import Thumbnail from "../../components/Thumbnail";
 import { Buy } from "../../components/Cart";
 import { SaveButton } from "../../components/Saved";
 import { api } from "../../components/api";
@@ -73,7 +74,7 @@ function Gallery({ p }) {
               }}
               aria-label={"Image " + (i + 1)}
             >
-              <img src={url} alt="" />
+              <Thumbnail sizes="88px" loading="lazy" src={url} alt="" />
             </button>
           ))}
         </div>

@@ -1,4 +1,5 @@
 ﻿"use client";
+import Thumbnail from "../components/Thumbnail";
 import { useEffect, useState, useRef } from "react";
 import {
   Wallet,
@@ -96,7 +97,7 @@ function Records({ kind, rows, staff, open }) {
                 ? [
                     <div className="itemCell">
                       {r.imageUrls?.[0] && (
-                        <img loading="lazy" src={r.imageUrls[0]} alt="" />
+                        <Thumbnail sizes="74px" loading="lazy" src={r.imageUrls[0]} alt="" />
                       )}
                       <div>
                         <b>{r.name}</b> <small>{r.productId}</small>
@@ -736,7 +737,7 @@ export default function Office() {
     return (
       <main className="office gate">
         <section>
-          <img src="/logo.png" width="76" alt="Loomex Apparel" />
+          <img src="/brand.webp" width="76" alt="Loomex Apparel" />
           {staff === undefined ? (
             "Checking session…"
           ) : (
@@ -755,7 +756,7 @@ export default function Office() {
     <main className="office">
       <aside>
         <a href="/" title="Open store">
-          <img src="/logo.png" width="46" alt="Loomex Apparel" />
+          <img src="/brand.webp" width="46" alt="Loomex Apparel" />
           <span>
             LOOMEX
             <br />

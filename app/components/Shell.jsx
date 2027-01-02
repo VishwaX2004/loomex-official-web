@@ -19,16 +19,13 @@ function Header({ user, setUser }) {
   const { ids } = useSaved();
   const [open, toggle] = useState(false),
     [shadow, scroll] = useState(false),
-    [logo, setLogo] = useState("/logo.png"),
     [error, setError] = useState("");
   const reduced = useReducedMotion(),
     pathname = usePathname(),
     [hash, setHash] = useState(""),
     trigger = useRef();
   useEffect(() => {
-    api("/health")
-      .then((d) => d.logo && setLogo(d.logo))
-      .catch(() => {});
+
     const update = () => scroll(window.scrollY > 5);
     update();
     window.addEventListener("scroll", update);
@@ -98,8 +95,7 @@ function Header({ user, setUser }) {
           <img
             width="54"
             height="54"
-            src={logo}
-            onError={() => setLogo("/logo.png")}
+            src="/brand.webp"
             alt=""
           />
           <span>

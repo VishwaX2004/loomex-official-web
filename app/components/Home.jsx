@@ -3,6 +3,7 @@ import { useRef, useState, useEffect } from "react";
 
 import { ShopTools, filterProducts } from "../shop/ShopTools";
 import { Buy } from "./Cart";
+import Thumbnail from "./Thumbnail";
 import Studio from "./Studio";
 import { motion, useReducedMotion } from "motion/react";
 import {
@@ -50,19 +51,23 @@ function Hero() {
   const [[i, direction], set] = useState([0, 1]);
   const reduced = useReducedMotion();
   const [override, setOverride] = useState(null);
-  const playing = override ?? !reduced;
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const playing = override ?? (mounted && !reduced);
   useEffect(() => {
     if (!playing) return;
     const timer = window.setTimeout(() => step(1), 5000);
     return () => window.clearTimeout(timer);
   }, [i, playing]);
   useEffect(() => {
+    if (!playing || navigator.connection?.saveData) return;
     const next = new Image();
+    next.fetchPriority = "low";
     const url = productImage(looks[(i + 1) % looks.length][1]);
     next.sizes = "(max-width:900px) 85vw, 49vw";
     next.srcset = responsiveSet(url);
     next.src = url;
-  }, [i]);
+  }, [i, playing]);
   function step(delta) {
     set(([current]) => [
       (current + delta + looks.length) % looks.length,
@@ -167,12 +172,10 @@ function Card({ p, index }) {
         >
           {available ? (
             <>
-              <img
-                className="pieceImage"
-                loading="lazy"
+              <Thumbnail className="pieceImage"
+                loading={index < 2 ? "eager" : "lazy"}
                 onLoad={(e) => e.currentTarget.classList.add("loaded")}
                 src={src}
-                srcSet={responsiveSet(src)}
                 sizes="(max-width:559px) 89vw, (max-width:1023px) 44vw, (max-width:1450px) 26vw, 370px"
                 alt={p.name}
                 onError={() => setBad(true)}

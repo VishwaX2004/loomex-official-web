@@ -71,7 +71,7 @@ export default function Footer() {
           <div className={styles.identity}>
             <Link href="/" aria-label="Loomex Apparel home">
               <img
-                src="/logo.png"
+                src="/brand.webp"
                 width="128"
                 height="128"
                 alt="Loomex Apparel"
@@ -83,7 +83,6 @@ export default function Footer() {
             <h2>Explore</h2>
             {[
               ["/", "Home"],
-              ["/shop", "Shop"],
               ["/shop", "Collection"],
               ["/cart", "Cart"],
               ["/about", "About"],

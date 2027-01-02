@@ -21,7 +21,7 @@ const {
 if (!origin || !key || key.length < 32)
   throw Error("Configure APP_ORIGIN and JWT_SECRET");
 const secure = NODE_ENV === "production";
-if (secure && !origin.startsWith("https://")) throw Error("HTTPS required");
+if (secure && (!origin.startsWith("https://") || new URL(origin).origin !== origin)) throw Error("HTTPS required");
 const options = { httpOnly: true, sameSite: "strict", secure, path: "/" };
 const cookie = secure ? "__Host-loomex" : "loomex";
 const dummy = await bcrypt.hash(randomBytes(32).toString("hex"), 12);
@@ -125,17 +125,15 @@ app.post(
     res.status(201).json({ data: { received: true } });
   },
 );
+// Only successful public catalog responses may be revalidated by browsers.
+function catalog(res, data) {
+  res.set("Cache-Control", "public, max-age=0, must-revalidate").json({ data });
+}
 app.get("/api/products", async (req, res) =>
-  res.json({
-    data: await Product.find({ active: true }).sort({ createdAt: -1 }).lean(),
-  }),
+  catalog(res, await Product.find({ active: true }).sort({ createdAt: -1 }).select("-__v").lean()),
 );
 app.get("/api/products/featured", async (req, res) =>
-  res.json({
-    data: await Product.find({ active: true })
-      .sort({ createdAt: -1 })
-      .limit(12),
-  }),
+  catalog(res, await Product.find({ active: true }).sort({ createdAt: -1 }).limit(12).select("-__v").lean()),
 );
 app.get("/api/products/:id", async (req, res) => {
   const { id } = req.params;
@@ -143,7 +141,7 @@ app.get("/api/products/:id", async (req, res) => {
     ? await Product.findOne({ _id: id, active: true }).select("-__v")
     : null;
   if (!item) return fail(res, 404, "This design is unavailable.");
-  res.json({ data: item });
+  catalog(res, item);
 });
 let userIndexes;
 function startSession(res, user) {

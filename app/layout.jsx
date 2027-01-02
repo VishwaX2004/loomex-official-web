@@ -9,6 +9,7 @@ export default function Layout({ children }) {
   return (
     <html lang="en" data-scroll-behavior="smooth">
       <head>
+        <link rel="preconnect" href="https://nrxysqtqnvufgrjrxyer.supabase.co" />
         {/* Disable native position restoration before the browser lays out the home page. */}
         <script dangerouslySetInnerHTML={{ __html: `
           if ((location.pathname === "/" || location.pathname.startsWith("/product/")) && performance.getEntriesByType("navigation")[0]?.type === "reload") {
