@@ -98,20 +98,40 @@ app.use(
     res.set("Cache-Control", "no-store");
     if (req.method === "POST") {
       try {
-        const origin = validateAndGetOrigin();
-        if (
-          req.get("origin") !== origin ||
-          req.get("x-loomex") !== "1" ||
-          !(
-            req.is("application/json") ||
-            (["/admin/images", "/account/photo"].includes(req.path) &&
-              req.is("application/octet-stream"))
-          )
-        )
+        const validOrigin = validateAndGetOrigin();
+        const requestOrigin = req.get("origin");
+        const xLoomexHeader = req.get("x-loomex");
+        const hasValidContent =
+          req.is("application/json") ||
+          (["/admin/images", "/account/photo"].includes(req.path) &&
+            req.is("application/octet-stream"));
+
+        // For same-origin requests, origin header may be omitted by browser
+        // In that case, we accept the request if it has valid content type and x-loomex header
+        const isSameOrigin = !requestOrigin;
+        const originValid = isSameOrigin || requestOrigin === validOrigin;
+
+        console.debug("POST /api request check:", {
+          path: req.path,
+          validOrigin,
+          requestOrigin,
+          isSameOrigin,
+          originValid,
+          xLoomexHeader,
+          contentType: req.get("content-type"),
+          hasValidContent,
+        });
+
+        if (!originValid || xLoomexHeader !== "1" || !hasValidContent) {
+          console.warn("POST request rejected for:", req.path, {
+            originValid,
+            xLoomex: xLoomexHeader === "1",
+            validContent: hasValidContent,
+          });
           return fail(res, 403, "Request origin or format rejected.");
+        }
       } catch (err) {
         console.error("APP_ORIGIN validation failed:", err.code, err.message);
-        // For POST requests, require a valid origin; return 403 to avoid leaking internal errors
         return fail(res, 403, "Request origin or format rejected.");
       }
     }
