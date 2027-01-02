@@ -5,14 +5,36 @@ async function database() {
   const { default: mongoose } = await import("mongoose");
   if (mongoose.connection.readyState === 1) return;
   const { connect } = await import("../../server/db.js");
-  connecting ??= connect().finally(() => { connecting = undefined; });
+  connecting ??= connect().finally(() => {
+    connecting = undefined;
+  });
   await connecting;
 }
 
 export default async function handler(req, res) {
+  const path = req.url.split("?")[0].replace(/\/$/, "");
+  const read = req.method === "GET" || req.method === "HEAD";
+  const catalog = read && /^\/api\/products(?:\/([^/]+))?$/.exec(path);
+  const sessionCookie =
+    process.env.NODE_ENV === "production" ? "__Host-loomex" : "loomex";
+  res.setHeader("Cache-Control", "no-store");
+  let stage = "database";
   try {
-    const { app } = await import("../../server/app.js");
+    if (read && path === "/api/auth/me" && !req.cookies[sessionCookie]) {
+      return res.status(200).json({ data: null });
+    }
     await database();
+    if (catalog) {
+      stage = "catalog";
+      const { readCatalog } = await import("../../server/readCatalog.js");
+      const data = await readCatalog(catalog[1]);
+      if (!data)
+        return res.status(404).json({ error: "This design is unavailable." });
+      res.setHeader("Cache-Control", "public, max-age=0, must-revalidate");
+      return res.status(200).json({ data });
+    }
+    stage = "application";
+    const { app } = await import("../../server/app.js");
     // Let Express own query parsing and response helpers for this request.
     delete req.query;
     for (const key of ["status", "json", "send", "redirect"]) delete res[key];
@@ -22,12 +44,22 @@ export default async function handler(req, res) {
       app(req, res, reject);
     });
   } catch (error) {
-    console.error("API startup failed", error.name, error.code || "configuration or database");
+    console.error(
+      "API startup failed",
+      stage,
+      error.name,
+      error.code || error.cause?.code || "unknown",
+    );
     if (!res.headersSent) {
       res.statusCode = 503;
+      res.setHeader("Retry-After", "15");
       res.setHeader("Cache-Control", "no-store");
       res.setHeader("Content-Type", "application/json");
-      res.end(JSON.stringify({ error: "Service unavailable. Please try again shortly." }));
+      res.end(
+        JSON.stringify({
+          error: "Service unavailable. Please try again shortly.",
+        }),
+      );
     } else if (!res.writableEnded) res.end();
   }
 }

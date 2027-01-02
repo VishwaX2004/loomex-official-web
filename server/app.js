@@ -1,7 +1,8 @@
 import { uploadImage } from "./images.js";
 import checkout from "./checkout.js";
 import admin from "./admin.js";
-import { User, Product, Inquiry } from "./db.js";
+import { readCatalog } from "./readCatalog.js";
+import { User, Inquiry } from "./db.js";
 import mongoose from "mongoose";
 import express from "express";
 import helmet from "helmet";
@@ -13,20 +14,23 @@ import { rateLimit } from "express-rate-limit";
 import { randomBytes } from "node:crypto";
 const {
   JWT_SECRET: key,
-  APP_ORIGIN: origin,
+  APP_ORIGIN,
   NODE_ENV,
   SUPABASE_URL: url,
   SUPABASE_BUCKET: bucket,
 } = process.env;
-if (!origin || !key || key.length < 32)
-  throw Error("Configure APP_ORIGIN and JWT_SECRET");
 const secure = NODE_ENV === "production";
-if (secure && (!origin.startsWith("https://") || new URL(origin).origin !== origin)) throw Error("HTTPS required");
+const origin = APP_ORIGIN?.trim().replace(/\/+$/, "") ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? "https://" + process.env.VERCEL_PROJECT_PRODUCTION_URL : "");
+if (!key || key.trim().length < 32)
+  throw Object.assign(new Error("Check JWT_SECRET"), { code: "JWT_SECRET_INVALID" });
+if (!origin || (secure && (!origin.startsWith("https://") || new URL(origin).origin !== origin)))
+  throw Object.assign(new Error("Check APP_ORIGIN"), { code: "APP_ORIGIN_INVALID" });
 const options = { httpOnly: true, sameSite: "strict", secure, path: "/" };
 const cookie = secure ? "__Host-loomex" : "loomex";
 const dummy = await bcrypt.hash(randomBytes(32).toString("hex"), 12);
 const logo =
-  url && bucket
+  url?.startsWith("https://") && bucket
     ? new URL(
         "/storage/v1/object/public/" + encodeURIComponent(bucket) + "/logo.png",
         url,
@@ -126,22 +130,10 @@ app.post(
   },
 );
 // Only successful public catalog responses may be revalidated by browsers.
-function catalog(res, data) {
+app.get(["/api/products", "/api/products/:id"], async (req, res) => {
+  const data = await readCatalog(req.params.id);
+  if (!data) return fail(res, 404, "This design is unavailable.");
   res.set("Cache-Control", "public, max-age=0, must-revalidate").json({ data });
-}
-app.get("/api/products", async (req, res) =>
-  catalog(res, await Product.find({ active: true }).sort({ createdAt: -1 }).select("-__v").lean()),
-);
-app.get("/api/products/featured", async (req, res) =>
-  catalog(res, await Product.find({ active: true }).sort({ createdAt: -1 }).limit(12).select("-__v").lean()),
-);
-app.get("/api/products/:id", async (req, res) => {
-  const { id } = req.params;
-  const item = mongoose.isObjectIdOrHexString(id)
-    ? await Product.findOne({ _id: id, active: true }).select("-__v")
-    : null;
-  if (!item) return fail(res, 404, "This design is unavailable.");
-  catalog(res, item);
 });
 let userIndexes;
 function startSession(res, user) {

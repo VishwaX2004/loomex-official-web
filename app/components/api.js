@@ -16,7 +16,7 @@
                 ? AbortSignal.any([signal, timeout])
                 : signal || timeout,
           });
-          if (res.status < 500 || attempt) break;
+          if (res.status < 500 || res.headers.has("Retry-After") || attempt) break;
         } catch (error) {
           if (attempt || signal?.aborted) throw error;
         }

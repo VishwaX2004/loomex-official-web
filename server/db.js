@@ -6,16 +6,18 @@ import mongoose from "mongoose";
 import validator from "validator";
 if (!process.env.NEXT_RUNTIME) dotenv.config({ quiet: true });
 mongoose.set("bufferCommands", false);
-export const connect = () =>
-  mongoose.connect(
-    process.env.MONGODB_URI_FILE
-      ? readFileSync(process.env.MONGODB_URI_FILE, "utf8").trim()
-      : process.env.MONGODB_URI,
-    {
-      ...(process.env.MONGODB_URI_FILE ? { dbName: "loomex" } : {}),
-      serverSelectionTimeoutMS: 3500,
-    },
-  );
+export function connect() {
+  const file = !process.env.VERCEL && process.env.MONGODB_URI_FILE;
+  const uri = (file ? readFileSync(file, "utf8") : process.env.MONGODB_URI)?.trim();
+  if (!uri || !/^mongodb(?:\+srv)?:\/\//.test(uri)) {
+    throw Object.assign(new Error("Check MONGODB_URI"), { code: "MONGODB_URI_INVALID" });
+  }
+  return mongoose.connect(uri, {
+    ...(file || process.env.VERCEL ? { dbName: process.env.MONGODB_DB?.trim() || "loomex" } : {}),
+    serverSelectionTimeoutMS: 6000,
+    maxPoolSize: 10,
+  });
+}
 const label = { type: String, trim: true, required: true, maxLength: 180 };
 export const User = mongoose.models.User || mongoose.model(
   "User",
