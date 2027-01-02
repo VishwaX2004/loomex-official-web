@@ -105,6 +105,14 @@ app.get("/api/products/featured", async (req, res) =>
       .limit(12),
   }),
 );
+app.get("/api/products/:id", async (req, res) => {
+  const { id } = req.params;
+  const item = mongoose.isObjectIdOrHexString(id)
+    ? await Product.findOne({ _id: id, active: true }).select("-__v")
+    : null;
+  if (!item) return fail(res, 404, "This design is unavailable.");
+  res.json({ data: item });
+});
 let userIndexes;
 function startSession(res, user) {
   res

@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
 
+import { CartProvider, useCart } from "./Cart";
 import { SavedProvider, useSaved } from "./Saved";
 import { Heart } from "lucide-react";
 import Link from "next/link";
@@ -13,6 +14,7 @@ import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { api } from "./api";
 
 function Header({ user, setUser }) {
+  const { count } = useCart();
   const { ids } = useSaved();
   const [open, toggle] = useState(false),
     [shadow, scroll] = useState(false),
@@ -48,6 +50,7 @@ function Header({ user, setUser }) {
       ["/shop", "Shop"],
 
       ["/#collections", "Collection"],
+      ["/cart", count ? "Cart (" + count + ")" : "Cart"],
       ["/about", "About"],
       ["/contact", "Contact"],
     ].map(([to, label]) => (
@@ -104,7 +107,7 @@ function Header({ user, setUser }) {
             LOOMEX<small>APPAREL</small>
           </span>
         </Link>
-        <nav className="hidden lg:flex gap-7">{links()}</nav>
+        <nav className="hidden lg:flex gap-4 xl:gap-7">{links()}</nav>
         <div className="flex items-center gap-2">
           <Link
             href="/saved"
@@ -187,8 +190,10 @@ export default function Shell({ children }) {
     <MotionConfig reducedMotion="user">
       <Session.Provider value={{ user, setUser }}>
         <SavedProvider>
-          <Header user={user} setUser={setUser} />
-          {children}
+          <CartProvider>
+            <Header user={user} setUser={setUser} />
+            {children}
+          </CartProvider>
         </SavedProvider>
       </Session.Provider>
     </MotionConfig>

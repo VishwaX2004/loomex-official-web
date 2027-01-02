@@ -1,0 +1,303 @@
+﻿"use client";
+import { createContext, useContext, useEffect, useState } from "react";
+import Link from "next/link";
+import { ShoppingBag, Minus, Plus, Trash2, Shirt, Check } from "lucide-react";
+import { api } from "./api";
+import { isProductImage, responsiveSet } from "../productImages";
+const Cart = createContext(null);
+const key = "loomex.cart.v1";
+export const useCart = () => useContext(Cart);
+export function CartProvider({ children }) {
+  const [items, set] = useState(null),
+    [warning, warn] = useState(false);
+  useEffect(() => {
+    function read() {
+      try {
+        const data = JSON.parse(localStorage.getItem(key) || "{}");
+        set(
+          Object.fromEntries(
+            Object.entries(data).filter(
+              ([id, n]) =>
+                /^[a-f0-9]{24}$/i.test(id) &&
+                Number.isInteger(n) &&
+                n > 0 &&
+                n <= 99,
+            ),
+          ),
+        );
+      } catch {
+        warn(true);
+        set({});
+      }
+    }
+    read();
+    const sync = (e) => {
+      if (e.key === key || !e.key) read();
+    };
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, []);
+  function update(id, n) {
+    const next = { ...items };
+    if (!id) setAndSave({});
+    else {
+      if (n > 0) next[id] = Math.min(n, 99);
+      else delete next[id];
+      setAndSave(next);
+    }
+  }
+  function setAndSave(next) {
+    set(next);
+    try {
+      localStorage.setItem(key, JSON.stringify(next));
+    } catch {
+      warn(true);
+    }
+  }
+  const count = Object.values(items || {}).reduce((a, b) => a + b, 0);
+  return (
+    <Cart.Provider value={{ items, count, update }}>
+      {children}
+      {warning && (
+        <p role="alert" className="fixed bottom-0 bg-white p-3">
+          Cart storage is unavailable. Changes may not persist.
+        </p>
+      )}
+    </Cart.Provider>
+  );
+}
+function pricing(p) {
+  if (p.preview)
+    return process.env.NODE_ENV === "development"
+      ? { base: 3500, now: 2800, currency: "LKR", demo: true }
+      : null;
+  if (
+    !Number.isFinite(p.price) ||
+    p.price < 0 ||
+    !/^[A-Z]{3}$/.test(p.currency)
+  )
+    return null;
+  return {
+    base: p.price,
+    now:
+      p.discountedPrice >= 0 &&
+      Number.isFinite(p.discountedPrice) &&
+      p.discountedPrice < p.price
+        ? p.discountedPrice
+        : p.price,
+    currency: p.currency,
+  };
+}
+const money = (n, currency) =>
+  new Intl.NumberFormat("en", {
+    style: "currency",
+    currency,
+    minimumFractionDigits: 0,
+  }).format(n);
+function Prices({ price }) {
+  if (!price) return <span>Price pending</span>;
+  const { base, now, currency, demo } = price;
+  return (
+    <div className="prices">
+      <strong>{money(now, currency)}</strong>
+      {base > now && <del>{money(base, currency)}</del>}
+      {demo && <small>Demo prices</small>}
+    </div>
+  );
+}
+export function Buy({ p }) {
+  const { items, update } = useCart(),
+    n = items?.[p._id] || 0,
+    price = pricing(p);
+  const [added, flash] = useState(false);
+  useEffect(() => {
+    if (added) {
+      const t = setTimeout(() => flash(false), 1400);
+      return () => clearTimeout(t);
+    }
+  }, [added]);
+  return (
+    <div className="buy">
+      <Prices price={price} />
+      <button
+        className="btn"
+        disabled={!items || !price || n >= 99}
+        onClick={() => {
+          update(p._id, n + 1);
+          flash(true);
+        }}
+        aria-label={"Add " + p.name + " to cart"}
+      >
+        {added ? <Check size={17} /> : <ShoppingBag size={17} />}
+        <span aria-live="polite">
+          {!price
+            ? "Coming soon"
+            : n >= 99
+              ? "Limit reached"
+              : added
+                ? "Added · " + n
+                : "Add to cart"}
+        </span>
+      </button>
+      {n > 0 && <Link href="/cart">View cart ({n})</Link>}
+    </div>
+  );
+}
+export function CartPage() {
+  const { items, count, update } = useCart();
+  const [products, load] = useState(null),
+    [error, fail] = useState(false),
+    [tick, retry] = useState(0);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    api("/products", null, ctrl.signal)
+      .then(load)
+      .catch(() => {
+        if (!ctrl.signal.aborted) fail(true);
+      });
+    return () => ctrl.abort();
+  }, [tick]);
+  const totals = new Map();
+  const rows = Object.entries(items || {}).map(([id, n]) => {
+    const p = products?.find((x) => x._id === id),
+      price = p && pricing(p);
+    if (price) {
+      const group = price.currency + (price.demo ? " demo" : "");
+      const total = totals.get(group) || {
+        base: 0,
+        now: 0,
+        currency: price.currency,
+        demo: price.demo,
+      };
+      total.base += price.base * n;
+      total.now += price.now * n;
+      totals.set(group, total);
+    }
+    return { id, n, p, price };
+  });
+  return (
+    <main className="wrap blockspace basket">
+      <div className="label">
+        <i />
+        Loomex Apparel
+      </div>
+      <h1 className="aboutTitle">Your cart</h1>
+      {!items ? (
+        <p>Loading cart…</p>
+      ) : !count ? (
+        <div className="empty">
+          <ShoppingBag />
+          <h2>Your cart is empty</h2>
+          <Link className="btn" href="/shop">
+            Explore the shop
+          </Link>
+        </div>
+      ) : error ? (
+        <div role="alert">
+          Could not load products.{" "}
+          <button
+            className="under"
+            onClick={() => {
+              fail(false);
+              retry(tick + 1);
+            }}
+          >
+            Try again
+          </button>
+        </div>
+      ) : !products ? (
+        <p>Loading designs…</p>
+      ) : (
+        <div className="cartGrid">
+          <div>
+            {rows.map(({ id, n, p, price }) => {
+              const src = p?.imageUrls?.[0],
+                name = p?.name || "Unavailable design";
+              return (
+                <article key={id} className="cartLine">
+                  {isProductImage(src) ? (
+                    <Link href={"/product/" + id}>
+                      <img
+                        alt={name}
+                        src={src}
+                        srcSet={responsiveSet(src)}
+                        sizes="160px"
+                      />
+                    </Link>
+                  ) : (
+                    <Shirt />
+                  )}
+                  <div>
+                    <h3>
+                      {p ? <Link href={"/product/" + id}>{name}</Link> : name}
+                    </h3>
+                    {price ? (
+                      <Prices price={price} />
+                    ) : (
+                      <p>Unavailable · excluded from totals</p>
+                    )}
+                    <div className="quantity">
+                      <button
+                        aria-label={"Decrease " + name}
+                        disabled={n === 1}
+                        onClick={() => update(id, n - 1)}
+                      >
+                        <Minus size={16} />
+                      </button>
+                      <output>{n}</output>
+                      <button
+                        aria-label={"Increase " + name}
+                        disabled={!price || n === 99}
+                        onClick={() => update(id, n + 1)}
+                      >
+                        <Plus size={16} />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="lineEnd">
+                    <button
+                      aria-label={"Remove " + name}
+                      onClick={() => update(id, 0)}
+                    >
+                      <Trash2 size={18} />
+                    </button>
+                    {price && (
+                      <strong>{money(price.now * n, price.currency)}</strong>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+            <button className="under mt-5" onClick={() => update(null)}>
+              Clear cart
+            </button>
+          </div>
+          <aside>
+            <h2>
+              Summary · {count} {count === 1 ? "item" : "items"}
+            </h2>
+            {[...totals].map(([group, t]) => (
+              <div key={group} aria-live="polite">
+                {t.demo && <small>Demo prices for preview designs</small>}
+                <p>
+                  Subtotal <span>{money(t.base, t.currency)}</span>
+                </p>
+                {t.base > t.now && (
+                  <p>
+                    Discount <span>−{money(t.base - t.now, t.currency)}</span>
+                  </p>
+                )}
+                <strong>
+                  Total <span>{money(t.now, t.currency)}</span>
+                </strong>
+              </div>
+            ))}
+            <Link href="/shop" className="btn w-full">
+              Continue shopping
+            </Link>
+          </aside>
+        </div>
+      )}
+    </main>
+  );
+}

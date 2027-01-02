@@ -1,4 +1,4 @@
-﻿@import "tailwindcss" source("./");
+@import "tailwindcss" source("./");
 @font-face {
   font-family: Manrope;
   src: url("@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2");
@@ -941,4 +941,348 @@ main:has(.hero) {
       animation: none;
     }
   }
+}
+
+/* Product cards */
+.piece {
+  position: relative;
+  min-width: 0;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 5px 16px #0c152607;
+  transition:
+    box-shadow 0.4s,
+    border-color 0.4s,
+    translate 0.4s;
+}
+.pieceView,
+.piecePlaceholder .photo {
+  width: 100%;
+  aspect-ratio: 1.14;
+  display: grid;
+  place-items: center;
+  position: relative;
+  border-radius: 17px 17px 0 0;
+  overflow: hidden;
+  background: linear-gradient(180deg, #f4f6fa, white 19%, white 88%, #f6f8fb);
+}
+.pieceView {
+  padding: 0;
+  cursor: pointer;
+  color: var(--navy);
+}
+.pieceView:disabled {
+  cursor: default;
+}
+.pieceImage {
+  position: absolute;
+  top: 16%;
+  width: 94%;
+  height: 74%;
+  object-fit: contain;
+  border-radius: 10px;
+  transition: transform 0.65s cubic-bezier(0.22, 0.7, 0.25, 1);
+}
+.pieceBadge {
+  position: absolute;
+  left: 14px;
+  top: 16px;
+  z-index: 1;
+  pointer-events: none;
+  padding: 6px 10px;
+  background: white;
+  color: var(--navy);
+  border-radius: 30px;
+  font:
+    750 10px Manrope,
+    sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  max-width: 65%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.piece .saveDesign[aria-pressed="true"] {
+  background: var(--navy);
+  color: white;
+}
+.expandPiece,
+.pieceDialog button {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  background: white;
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  box-shadow: 0 4px 16px #0c152614;
+  transition: transform 0.35s;
+}
+.pieceInfo {
+  padding: 17px 19px 21px;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+}
+.pieceInfo p {
+  width: 100%;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin: 0;
+}
+.pieceInfo h3,
+.pieceDialog h3 {
+  margin: 0;
+  font:
+    800 19px/1.3 Manrope,
+    sans-serif;
+  letter-spacing: -0.035em;
+  color: var(--navy);
+}
+.pieceInfo strong {
+  font-size: 15px;
+  margin-left: auto;
+}
+.pieceDialog {
+  margin: auto;
+  width: min(94vw, 1000px);
+  border-radius: 20px;
+  background: white;
+  overflow: auto;
+}
+.pieceDialog > div {
+  padding: 48px 4% 20px;
+  text-align: center;
+}
+.pieceDialog img {
+  width: 100%;
+  max-height: 66svh;
+  object-fit: contain;
+  margin-bottom: 15px;
+}
+.pieceDialog button {
+  width: 44px;
+  height: 44px;
+  top: 6px;
+  bottom: auto;
+}
+.pieceDialog::backdrop {
+  background: #071023ab;
+  backdrop-filter: blur(6px);
+}
+body:has(.pieceDialog[open]) {
+  overflow: hidden;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .piece:hover {
+    translate: 0 -4px;
+    box-shadow: 0 16px 34px -12px #0c15262b;
+    border-color: #cad3de;
+  }
+  .pieceView:hover img {
+    transform: perspective(900px) rotateX(3deg) rotateY(-4deg) scale(1.04);
+  }
+  .cardMedia:hover .expandPiece {
+    transform: scale(1.12);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pieceDialog[open] {
+    animation: surfaceRise 0.32s ease-out;
+  }
+  .piece .saveDesign:active,
+  .expandPiece:active {
+    transform: scale(0.89);
+  }
+}
+
+.piece {
+  display: flex;
+  flex-direction: column;
+}
+.pieceInfo {
+  flex: 1;
+  flex-direction: column;
+  align-items: stretch;
+}
+.buy {
+  margin-top: auto;
+  padding-top: 9px;
+  display: grid;
+  gap: 13px;
+}
+.prices {
+  display: flex;
+  align-items: center;
+  gap: 5px 10px;
+  flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
+}
+.prices strong {
+  margin: 0;
+  color: var(--navy);
+  font-size: 16px;
+}
+.prices del {
+  font-size: 13px;
+  color: var(--grey);
+}
+.prices small,
+.basket small {
+  font-size: 11px;
+  font-weight: 700;
+  color: #355375;
+  background: #edf3fb;
+  border-radius: 5px;
+  padding: 4px 7px;
+}
+.buy .btn {
+  min-height: 46px;
+  gap: 10px;
+  border-radius: 11px;
+}
+.buy a {
+  font-weight: 700;
+  font-size: 13px;
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.cartGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(290px, 32%);
+  gap: 4vw;
+  align-items: start;
+  margin-top: 32px;
+}
+.cartLine {
+  display: grid;
+  grid-template-columns: 25% 1fr auto;
+  gap: 18px;
+  align-items: center;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--line);
+}
+.cartLine img {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  padding: 5px;
+}
+.cartLine h3 {
+  margin: 0 0 7px;
+  font-size: 19px;
+}
+.quantity,
+.lineEnd {
+  display: flex;
+  align-items: center;
+}
+.quantity {
+  margin-top: 12px;
+  border-radius: 24px;
+  border: 1px solid var(--line);
+  width: fit-content;
+  font-size: 14px;
+  font-weight: 700;
+  gap: 6px;
+}
+.cartLine button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  transition: background 0.2s;
+}
+.cartLine button:hover {
+  background: var(--mist);
+}
+.lineEnd {
+  align-self: stretch;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+.cartGrid aside {
+  padding: 24px;
+  background: var(--mist);
+  border-radius: 18px;
+}
+.cartGrid h2 {
+  font: 800 21px Manrope;
+  text-transform: none;
+  margin: 0 0 20px;
+}
+.cartGrid aside :is(p, strong) {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 14px 0;
+  font-size: 14px;
+  flex-wrap: wrap;
+}
+.cartGrid aside strong {
+  border-top: 1px solid #ccd5df;
+  padding-top: 17px;
+  font-size: 18px;
+  margin-bottom: 24px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cartLine,
+  .cartGrid aside,
+  .buy a {
+    animation: surfaceRise 0.42s ease-out;
+  }
+}
+@media (max-width: 960px) {
+  .cartGrid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 640px) {
+  .cartLine {
+    grid-template-columns: 29% 1fr;
+    gap: 10px;
+  }
+  .lineEnd {
+    grid-column: 1/-1;
+    flex-direction: row;
+    align-items: center;
+  }
+  .cartLine h3 {
+    font-size: 16px;
+  }
+  .cartGrid aside {
+    padding: 16px;
+  }
+}
+.cardMedia {
+  position: relative;
+}
+.cardMedia .expandPiece {
+  width: 44px;
+  height: 44px;
+  bottom: 8px;
+  right: 8px;
+  cursor: zoom-in;
+}
+.pieceInfo h3 a:hover,
+.cartLine h3 a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.buy .prices strong,
+.lineEnd strong {
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  color: var(--navy);
 }

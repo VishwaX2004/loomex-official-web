@@ -11,7 +11,7 @@ export default function Layout({ children }) {
       <head>
         {/* Disable native position restoration before the browser lays out the home page. */}
         <script dangerouslySetInnerHTML={{ __html: `
-          if (location.pathname === "/" && performance.getEntriesByType("navigation")[0]?.type === "reload") {
+          if ((location.pathname === "/" || location.pathname.startsWith("/product/")) && performance.getEntriesByType("navigation")[0]?.type === "reload") {
             const previous = history.scrollRestoration;
             history.scrollRestoration = "manual";
             if (location.hash) history.replaceState(history.state, "", location.pathname + location.search);

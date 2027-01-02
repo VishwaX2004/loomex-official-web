@@ -1,6 +1,7 @@
 ﻿"use client";
-import { useState, useEffect, useLayoutEffect } from "react";
+import { useRef, useState, useEffect, useLayoutEffect } from "react";
 
+import { Buy } from "./Cart";
 import Studio from "./Studio";
 import { motion, useReducedMotion } from "motion/react";
 import {
@@ -13,6 +14,8 @@ import {
   ScanLine,
   Feather,
   PenTool,
+  Maximize2,
+  X,
 } from "lucide-react";
 import { SaveButton, useSaved } from "./Saved";
 import Link from "next/link";
@@ -126,7 +129,7 @@ function Hero() {
   );
 }
 const gridClass =
-  "grid grid-cols-1 min-[500px]:grid-cols-2 lg:grid-cols-3 gap-6 mt-9";
+  "grid grid-cols-1 min-[560px]:grid-cols-2 lg:grid-cols-3 gap-5 mt-9";
 function LoadingPieces() {
   return (
     <div role="status" className={gridClass}>
@@ -145,38 +148,90 @@ function LoadingPieces() {
 }
 
 function Card({ p, index }) {
-  const [bad, set] = useState(false);
+  const dialog = useRef(null);
+  const [bad, setBad] = useState(false);
+  const [open, setOpen] = useState(false);
+  const src = p.imageUrls?.[0];
+  const available = isProductImage(src) && !bad;
+  const badge = p.badge || (p.preview ? "Preview" : "");
   return (
-    <Reveal as={motion.article} index={index} className="relative">
+    <Reveal as={motion.article} index={index} className="piece">
       <SaveButton product={p} />
-      <div className="photo">
-        {p.badge && <span>{p.badge}</span>}
-        {isProductImage(p.imageUrls?.[0]) && !bad ? (
-          <img
-            loading="lazy"
-            className="pieceImage"
-            onLoad={(e) => e.currentTarget.classList.add("loaded")}
-            srcSet={responsiveSet(p.imageUrls[0])}
-            sizes="(max-width:500px) 95vw, 45vw"
-            src={p.imageUrls[0]}
-            alt={p.name}
-            onError={() => set(true)}
-          />
-        ) : (
-          <Shirt aria-label="Image unavailable" />
+      {badge && <span className="pieceBadge">{badge}</span>}
+      <div className="cardMedia">
+        <Link
+          className="pieceView"
+          href={"/product/" + p._id}
+          aria-label={"View " + p.name}
+        >
+          {available ? (
+            <>
+              <img
+                className="pieceImage"
+                loading="lazy"
+                onLoad={(e) => e.currentTarget.classList.add("loaded")}
+                src={src}
+                srcSet={responsiveSet(src)}
+                sizes="(max-width:559px) 89vw, (max-width:1023px) 44vw, (max-width:1450px) 26vw, 370px"
+                alt={p.name}
+                onError={() => setBad(true)}
+              />
+            </>
+          ) : (
+            <Shirt size={40} />
+          )}
+        </Link>
+        {available && (
+          <button
+            className="expandPiece"
+            aria-haspopup="dialog"
+            aria-label={"Enlarge " + p.name}
+            onClick={() => {
+              setOpen(true);
+              dialog.current.showModal();
+            }}
+          >
+            <Maximize2 size={17} />
+          </button>
         )}
       </div>
-      <p>
-        {p.category}
-        {p.preview ? " / Preview" : ""}
-      </p>
-      <h3>{p.name}</h3>
-      {p.preview || p.price == null || !/^[A-Z]{3}$/.test(p.currency)
-        ? null
-        : new Intl.NumberFormat("en", {
-            style: "currency",
-            currency: p.currency,
-          }).format(p.price)}
+      <div className="pieceInfo">
+        <p>{p.category}</p>
+        <h3>
+          <Link href={"/product/" + p._id}>{p.name}</Link>
+        </h3>
+        <Buy p={p} />
+      </div>
+      <dialog
+        ref={dialog}
+        className="pieceDialog"
+        aria-label={p.name}
+        onClose={() => setOpen(false)}
+        onClick={(e) => {
+          if (e.target === dialog.current) dialog.current.close();
+        }}
+      >
+        <div>
+          <button
+            aria-label="Close preview"
+            onClick={() => dialog.current.close()}
+          >
+            <X size={21} />
+          </button>
+          {open && (
+            <img
+              src={src}
+              alt={p.name}
+              onError={(e) => {
+                e.currentTarget.hidden = true;
+                e.currentTarget.nextElementSibling.hidden = false;
+              }}
+            />
+          )}
+          <p hidden>Preview unavailable</p>
+          <h3>{p.name}</h3>
+        </div>
+      </dialog>
     </Reveal>
   );
 }

@@ -50,6 +50,13 @@ const schema = new mongoose.Schema(
       },
       validate: Number.isFinite,
     },
+    discountedPrice: {
+      type: Number,
+      min: 0,
+      validate: function (v) {
+        return v == null || (Number.isFinite(v) && v < this.price);
+      },
+    },
     currency: {
       type: String,
       uppercase: true,

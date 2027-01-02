@@ -68,6 +68,7 @@ export default function Footer() {
               ["/", "Home"],
               ["/shop", "Shop"],
               ["/#collections", "Collection"],
+              ["/cart", "Cart"],
               ["/about", "About"],
               ["/contact", "Contact"],
             ].map(([url, name]) => (
