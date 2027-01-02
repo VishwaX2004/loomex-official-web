@@ -21,9 +21,8 @@ const {
 } = process.env;
 const secure = NODE_ENV === "production";
 
-// Validate JWT_SECRET at module load (required for all authenticated endpoints)
-if (!key || key.trim().length < 32)
-  throw Object.assign(new Error("Check JWT_SECRET"), { code: "JWT_SECRET_INVALID" });
+const signingReady = Boolean(key && key.trim().length >= 32);
+if (!signingReady) console.error("JWT_SECRET_INVALID: customer authentication disabled");
 
 // Defer APP_ORIGIN validation to request time for better error handling in serverless
 // Serverless functions can't fail at module load; they must handle errors at runtime
@@ -76,7 +75,7 @@ const options = { httpOnly: true, sameSite: "strict", secure, path: "/" };
 const cookie = secure ? "__Host-loomex" : "loomex";
 const dummy = await bcrypt.hash(randomBytes(32).toString("hex"), 12);
 const logo =
-  url?.startsWith("https://") && bucket
+  url?.startsWith("https://") && URL.canParse(url) && bucket
     ? new URL(
         "/storage/v1/object/public/" + encodeURIComponent(bucket) + "/logo.png",
         url,
@@ -128,6 +127,14 @@ app.get("/api/health", (req, res) =>
 app.post("/api/auth/logout", (req, res) =>
   res.clearCookie(cookie, options).json({ data: null }),
 );
+// Only customer sessions and checkout depend on the JWT signing key.
+app.use(["/api/auth", "/api/account", "/api/checkout"], (req, res, next) => {
+  if (signingReady) return next();
+  if (req.method === "GET" && req.originalUrl.split("?")[0] === "/api/auth/me" && !req.cookies[cookie])
+    return res.json({ data: null });
+  res.set("Retry-After", "60");
+  return fail(res, 503, "Customer sign-in is temporarily unavailable.");
+});
 async function currentUser(req) {
   let id, version;
   try {

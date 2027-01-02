@@ -1,11 +1,11 @@
-import sharp from "sharp";
+
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { createClient } from "@supabase/supabase-js";
+
 import { isProductImage } from "../app/productImages.js";
 
 let bucket;
-function storage() {
+async function storage() {
   if (bucket) return bucket;
   const url = process.env.SUPABASE_URL;
   if (!isProductImage(url + "/storage/v1/object/public/images/check.webp"))
@@ -13,6 +13,7 @@ function storage() {
   const key =
     process.env.LOOMEX_SUPABASE_SECRET_KEY ||
     readFileSync(process.env.LOOMEX_SUPABASE_SECRET_KEY_FILE, "utf8").trim();
+  const { createClient } = await import("@supabase/supabase-js");
   bucket = createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
   }).storage.from("images");
@@ -22,6 +23,7 @@ export async function uploadImage(req, res) {
   let bytes;
   try {
     if (!Buffer.isBuffer(req.body) || !req.body.length) throw Error();
+    const { default: sharp } = await import("sharp");
     const image = sharp(req.body, { limitInputPixels: 32000000 });
     const meta = await image.metadata();
     if (!["png", "jpeg", "webp"].includes(meta.format) || meta.pages > 1)
@@ -42,7 +44,7 @@ export async function uploadImage(req, res) {
     });
   }
   try {
-    const store = req.app.locals.imageStore || storage();
+    const store = req.app.locals.imageStore || await storage();
     const path =
       (req.profileUser ? "avatars/" : "products/catalog/") +
       randomUUID() +

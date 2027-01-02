@@ -49,7 +49,7 @@ export default async function handler(req, res) {
       stage,
       error.name,
       error.code || error.cause?.code || "unknown",
-      error.message,
+
     );
     if (!res.headersSent) {
       res.statusCode = 503;
