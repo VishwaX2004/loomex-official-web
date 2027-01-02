@@ -75,7 +75,16 @@ const options = { httpOnly: true, sameSite: "strict", secure, path: "/" };
 const cookie = secure ? "__Host-loomex" : "loomex";
 const dummy = await bcrypt.hash(randomBytes(32).toString("hex"), 12);
 const logo =
-  url?.startsWith("https://") && URL.canParse(url) && bucket
+  url?.startsWith("https://") && 
+  (() => {
+    try {
+      new URL(url);
+      return true;
+    } catch {
+      return false;
+    }
+  })() && 
+  bucket
     ? new URL(
         "/storage/v1/object/public/" + encodeURIComponent(bucket) + "/logo.png",
         url,
