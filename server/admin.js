@@ -158,6 +158,8 @@ router.use(async (req, res, next) => {
       session: digest(token),
       expires: { $gt: new Date() },
     }).select("+passwordHash"));
+  if (req.method === "GET" && req.path === "/session")
+    return ok(res, a && !a.blocked ? info(a) : null);
   if (!a || a.blocked) return bad(res, "Please sign in.", 401);
   req.staff = a;
   next();

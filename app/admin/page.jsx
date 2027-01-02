@@ -651,7 +651,7 @@ export default function Office() {
     window.scrollTo({ top: 0, behavior: "instant" });
   }
   useEffect(() => {
-    call("me")
+    call("session")
       .then(sign)
       .catch((e) => {
         sign(null);

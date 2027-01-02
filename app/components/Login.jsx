@@ -8,16 +8,16 @@ import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { motion } from "motion/react";
 import Studio from "./Studio";
 import { api } from "./api";
+function returnPath() {
+  const path = new URLSearchParams(location.search).get("next") || "";
+  return path === "/checkout" || path === "/account" || /^\/order-placed\?id=O[CB]\d{3,}$/.test(path)
+    ? path : "/";
+}
 export default function Login({ register = false }) {
   const { user, setUser } = useContext(Session);
   const router = useRouter();
   useEffect(() => {
-    if (user)
-      router.replace(
-        new URLSearchParams(location.search).get("next") === "/checkout"
-          ? "/checkout"
-          : "/",
-      );
+    if (user) router.replace(returnPath());
   }, [user, router]);
   const ready = user === null;
   const title = register ? "Black Sakura" : "High Tide";
@@ -93,12 +93,10 @@ export default function Login({ register = false }) {
               key={href}
               href={href}
               onClick={(e) => {
-                if (
-                  new URLSearchParams(location.search).get("next") ===
-                  "/checkout"
-                ) {
+                const next = returnPath();
+                if (next !== "/") {
                   e.preventDefault();
-                  router.push(href + "?next=/checkout");
+                  router.push(href + "?next=" + encodeURIComponent(next));
                 }
               }}
               aria-current={

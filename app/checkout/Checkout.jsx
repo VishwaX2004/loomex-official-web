@@ -95,8 +95,11 @@ export default function Checkout({ receipt = false }) {
   const email = user?.email,
     cart = receipt ? null : JSON.stringify(items);
   useEffect(() => {
+    const id = new URLSearchParams(location.search).get("id");
     if (user === null) {
-      router.replace(login);
+      router.replace(receipt && /^O[CB]\d{3,}$/.test(id)
+        ? "/login?next=" + encodeURIComponent("/order-placed?id=" + id)
+        : login);
       return;
     }
     if (!email || (!receipt && !items)) return;
@@ -107,7 +110,10 @@ export default function Checkout({ receipt = false }) {
       if (!busy) fail("Your cart is empty.");
       return;
     }
-    const id = new URLSearchParams(location.search).get("id");
+    if (receipt && !/^O[CB]\d{3,}$/.test(id)) {
+      fail("Order number missing or invalid.");
+      return;
+    }
     api(
       receipt ? "/checkout/" + encodeURIComponent(id) : "/checkout",
       receipt ? null : { cart: items },

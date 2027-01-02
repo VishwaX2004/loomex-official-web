@@ -23,8 +23,11 @@ export async function testAdmin(request) {
       cookie = res.headers.get("set-cookie").split(";")[0];
     return data.data;
   }
+  assert.equal(await run("session"), null);
+  await run("me", undefined, 401);
   await run("summary", undefined, 401);
   await run("login", { username: "owner", password: temp });
+  assert.equal((await run("session")).username, "owner");
   await run("summary", undefined, 403);
   await run("password", { current: temp, password });
   const upload = (body, session = cookie) =>

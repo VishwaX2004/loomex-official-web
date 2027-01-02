@@ -12,7 +12,7 @@ export default function Account() {
     router = useRouter(),
     [busy, set] = useState("");
   useEffect(() => {
-    if (user === null) router.replace("/login");
+    if (user === null) router.replace("/login?next=/account");
   }, [user, router]);
   if (!user) return <main className="wrap py-20">Loading account...</main>;
   async function save(action, form, file) {

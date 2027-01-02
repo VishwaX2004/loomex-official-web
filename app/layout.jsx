@@ -25,7 +25,8 @@ export default function Layout({ children }) {
           }
         ` }} />
       </head>
-      <body id="top">
+      {/* Extensions add per-session attributes to body before hydration. */}
+      <body id="top" suppressHydrationWarning>
         <Shell>{children}</Shell>
         <Footer />
       </body>

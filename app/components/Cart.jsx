@@ -255,10 +255,13 @@ export function Buy({ p, detail = false }) {
 }
 export function CartPage() {
   const { items, count, update, resize } = useCart();
+  const hasItems = count > 0;
   const [products, load] = useState(null),
     [error, fail] = useState(false),
     [tick, retry] = useState(0);
   useEffect(() => {
+    if (!hasItems) return;
+    fail(false);
     const ctrl = new AbortController();
     api("/products", null, ctrl.signal)
       .then(load)
@@ -266,11 +269,14 @@ export function CartPage() {
         if (!ctrl.signal.aborted) fail(true);
       });
     return () => ctrl.abort();
-  }, [tick]);
+  }, [tick, hasItems]);
   const totals = new Map();
   const rows = Object.entries(items || {}).map(([id, n]) => {
-    const p = products?.find((x) => x._id === id.split(":")[0]),
-      price = p && pricing(p);
+    const [productId, color, size] = id.split(":");
+    const p = products?.find((x) => x._id === productId);
+    const validColor = (p?.colors?.length ? p.colors : ["Default"]).includes(decodeURIComponent(color || "Default"));
+    const validSize = p?.sizes?.length || !size || size === "Standard";
+    const price = p && !p.preview && p.currency === "LKR" && validColor && validSize && pricing(p);
     if (price) {
       const group = price.currency + (price.demo ? " demo" : "");
       const total = totals.get(group) || {
@@ -435,7 +441,9 @@ export function CartPage() {
                 </strong>
               </div>
             ))}
-            {rows.some(
+            {rows.some(({ price }) => !price) ? (
+              <p role="status">Remove unavailable items before checkout. You can choose a different option on the product page.</p>
+            ) : rows.some(
               ({ p, id }) =>
                 p?.sizes?.length &&
                 !p.sizes.includes(decodeURIComponent(id.split(":")[2] || "")),
