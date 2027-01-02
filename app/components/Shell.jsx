@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from "react";
 
 import { CartProvider, useCart } from "./Cart";
 import { SavedProvider, useSaved } from "./Saved";
-import { Heart } from "lucide-react";
+import { Heart, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext } from "react";
@@ -50,7 +50,7 @@ function Header({ user, setUser }) {
       ["/shop", "Shop"],
 
       ["/#collections", "Collection"],
-      ["/cart", count ? "Cart (" + count + ")" : "Cart"],
+      ["/cart", "Cart"],
       ["/about", "About"],
       ["/contact", "Contact"],
     ].map(([to, label]) => (
@@ -118,6 +118,15 @@ function Header({ user, setUser }) {
           >
             <Heart size={21} />
             {ids.length > 0 && <span>{ids.length}</span>}
+          </Link>
+          <Link
+            href="/cart"
+            className="savedLink"
+            aria-label={"Shopping cart, " + count + " items"}
+            onClick={() => toggle(false)}
+          >
+            <ShoppingBag size={21} />
+            {count > 0 && <span>{count}</span>}
           </Link>
           {user ? (
             <button

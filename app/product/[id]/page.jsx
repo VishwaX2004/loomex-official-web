@@ -79,21 +79,22 @@ function Gallery({ p }) {
         </div>
       )}
       <dialog
-        ref={modal}
         className="pieceDialog"
+        ref={modal}
         aria-label={p.name}
         onClick={(e) => {
-          if (e.target === modal.current) modal.current.close();
+          if (e.target === e.currentTarget) modal.current.close();
         }}
       >
         <div>
           <button
+            type="button"
             aria-label="Close preview"
             onClick={() => modal.current.close()}
           >
             <X />
           </button>
-          {src && <img src={src} alt={p.name} loading="lazy" />}
+          {src && <img loading="lazy" src={src} alt={p.name} />}
         </div>
       </dialog>
     </div>
@@ -155,7 +156,21 @@ function Overview({ id }) {
             </div>
             <h1>{p.name}</h1>
             {description && <p>{description}</p>}
-            <Buy p={p} />
+            <Buy p={p} detail />
+            <details className={styles.info}>
+              <summary>Fit, fabric & care</summary>
+              {[
+                ["Fit", p.fit],
+                ["Fabric", p.fabric],
+                ["Measurements", p.sizeGuide],
+                ["Care", p.care],
+              ].map(([k, v]) => (
+                <p key={k}>
+                  <b>{k}</b> ? {v || "Not yet provided"}
+                </p>
+              ))}
+              <Link href="/contact">Ask about this design</Link>
+            </details>
           </section>
         </div>
       )}

@@ -191,3 +191,32 @@
     }
   }
 }
+.info {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.info summary {
+  cursor: pointer;
+  padding: 12px 0;
+  font-weight: 750;
+}
+.info a {
+  text-decoration: underline;
+}
+@media (max-width: 760px) {
+  .details :global(.buy) {
+    gap: 8px;
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+  .zoom img {
+    max-height: 23svh;
+  }
+  .details h1 {
+    margin: 6px 0;
+  }
+  .details :global(.variants) {
+    gap: 4px;
+  }
+}

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { createContext, useContext, useEffect, useState } from "react";
 import Link from "next/link";
 import { ShoppingBag, Minus, Plus, Trash2, Shirt, Check } from "lucide-react";
@@ -7,6 +7,14 @@ import { isProductImage, responsiveSet } from "../productImages";
 const Cart = createContext(null);
 const key = "loomex.cart.v1";
 export const useCart = () => useContext(Cart);
+function validKey(id) {
+  try {
+    decodeURIComponent(id);
+    return true;
+  } catch {
+    return false;
+  }
+}
 export function CartProvider({ children }) {
   const [items, set] = useState(null),
     [warning, warn] = useState(false);
@@ -18,7 +26,8 @@ export function CartProvider({ children }) {
           Object.fromEntries(
             Object.entries(data).filter(
               ([id, n]) =>
-                /^[a-f0-9]{24}$/i.test(id) &&
+                /^[a-f0-9]{24}(:[^:]{1,400}:[^:]{1,200})?$/i.test(id) &&
+                validKey(id) &&
                 Number.isInteger(n) &&
                 n > 0 &&
                 n <= 99,
@@ -105,9 +114,36 @@ function Prices({ price }) {
     </div>
   );
 }
-export function Buy({ p }) {
+export function Buy({ p, detail = false }) {
+  const [size, choose] = useState(""),
+    [picked, pick] = useState(""),
+    [prompt, ask] = useState(false);
+  const colors = p.colors?.length
+    ? p.colors
+    : p.preview
+      ? [
+          /^(High Tide|Crimson Lily|Crimson Bloom|Koi Current)/i.test(p.name)
+            ? "White"
+            : "Black",
+        ]
+      : [];
+  const sizes = p.sizes?.length
+    ? p.sizes
+    : p.preview
+      ? ["S", "M", "L", "XL", "XXL"]
+      : [];
+  const color = picked || colors[0] || "";
+  const line =
+    color || size
+      ? [
+          p._id,
+          encodeURIComponent(color || "Default"),
+          encodeURIComponent(size || "Standard"),
+        ].join(":")
+      : p._id;
+
   const { items, update } = useCart(),
-    n = items?.[p._id] || 0,
+    n = items?.[line] || 0,
     price = pricing(p);
   const [added, flash] = useState(false);
   useEffect(() => {
@@ -119,11 +155,62 @@ export function Buy({ p }) {
   return (
     <div className="buy">
       <Prices price={price} />
+      {(detail || prompt) && (
+        <div className="variants">
+          {colors.length > 0 && (
+            <fieldset>
+              <legend>Color</legend>
+              {colors.map((c) => (
+                <button
+                  key={c}
+                  aria-pressed={color === c}
+                  onClick={() => {
+                    pick(c);
+                    flash(false);
+                  }}
+                >
+                  <i style={{ backgroundColor: c }} />
+                  {c}
+                </button>
+              ))}
+            </fieldset>
+          )}
+          {sizes.length > 0 && (
+            <fieldset>
+              <legend>
+                Size{" "}
+                {p.preview && !p.sizes?.length && (
+                  <small> · Preview only</small>
+                )}
+              </legend>
+              {sizes.map((v) => (
+                <button
+                  key={v}
+                  aria-pressed={size === v}
+                  onClick={() => {
+                    choose(v);
+                    flash(false);
+                  }}
+                >
+                  {v}
+                </button>
+              ))}
+            </fieldset>
+          )}
+          {prompt && !size && sizes.length > 0 && (
+            <p role="status">Choose a size to continue.</p>
+          )}
+        </div>
+      )}
       <button
         className="btn"
         disabled={!items || !price || n >= 99}
         onClick={() => {
-          update(p._id, n + 1);
+          if (sizes.length && !size) {
+            ask(true);
+            return;
+          }
+          update(line, n + 1);
           flash(true);
         }}
         aria-label={"Add " + p.name + " to cart"}
@@ -135,11 +222,11 @@ export function Buy({ p }) {
             : n >= 99
               ? "Limit reached"
               : added
-                ? "Added · " + n
+                ? "Added"
                 : "Add to cart"}
         </span>
       </button>
-      {n > 0 && <Link href="/cart">View cart ({n})</Link>}
+      {n > 0 && <Link href="/cart">View cart</Link>}
     </div>
   );
 }
@@ -159,7 +246,7 @@ export function CartPage() {
   }, [tick]);
   const totals = new Map();
   const rows = Object.entries(items || {}).map(([id, n]) => {
-    const p = products?.find((x) => x._id === id),
+    const p = products?.find((x) => x._id === id.split(":")[0]),
       price = p && pricing(p);
     if (price) {
       const group = price.currency + (price.demo ? " demo" : "");
@@ -216,7 +303,7 @@ export function CartPage() {
               return (
                 <article key={id} className="cartLine">
                   {isProductImage(src) ? (
-                    <Link href={"/product/" + id}>
+                    <Link href={"/product/" + p._id}>
                       <img
                         alt={name}
                         src={src}
@@ -229,8 +316,21 @@ export function CartPage() {
                   )}
                   <div>
                     <h3>
-                      {p ? <Link href={"/product/" + id}>{name}</Link> : name}
+                      {p ? (
+                        <Link href={"/product/" + p._id}>{name}</Link>
+                      ) : (
+                        name
+                      )}
                     </h3>
+                    {id.includes(":") && (
+                      <p>
+                        {id
+                          .split(":")
+                          .slice(1)
+                          .map(decodeURIComponent)
+                          .join(" / ")}
+                      </p>
+                    )}
                     {price ? (
                       <Prices price={price} />
                     ) : (

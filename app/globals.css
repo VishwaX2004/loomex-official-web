@@ -1286,3 +1286,61 @@ body:has(.pieceDialog[open]) {
   letter-spacing: -0.035em;
   color: var(--navy);
 }
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+.variants {
+  display: grid;
+  gap: 8px;
+}
+.variants legend {
+  font-size: 13px;
+  font-weight: 750;
+}
+.variants small {
+  color: var(--grey);
+}
+.variants button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 9px;
+  margin: 4px 4px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  transition: 0.22s;
+}
+.variants button[aria-pressed="true"] {
+  background: var(--navy);
+  color: white;
+}
+.variants i {
+  width: 15px;
+  height: 15px;
+  border: 1px solid #afb7c4;
+  border-radius: 50%;
+}
+@media (max-width: 510px) {
+  .bar .account span {
+    display: none;
+  }
+  .bar > div {
+    gap: 0;
+  }
+  .bar .account {
+    padding-inline: 7px;
+  }
+  .bar .account svg {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  .bar .brand span {
+    display: none;
+  }
+}
