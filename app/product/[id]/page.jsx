@@ -6,7 +6,7 @@ import { ArrowLeft, Maximize2, Shirt, X } from "lucide-react";
 import Thumbnail from "../../components/Thumbnail";
 import { Buy } from "../../components/Cart";
 import { SaveButton } from "../../components/Saved";
-import { api, recentGallery } from "../../components/api";
+import { api, recentProduct } from "../../components/api";
 import { isProductImage } from "../../productImages";
 import styles from "./product.module.css";
 
@@ -32,11 +32,11 @@ const notes = {
   "Golden Silence":
     "A masked figure and gold leaves fill the back, with a gold lightning motif on the front.",
 };
-function Gallery({ p }) {
+function Gallery({ p, thumbnail }) {
   const images = p.imageUrls.filter(isProductImage);
   const [index, select] = useState(0),
     [failed, fail] = useState(false);
-  const [thumb, setThumb] = useState(p.thumbnail);
+  const [thumb, setThumb] = useState(thumbnail);
   const modal = useRef(null),
     src = images[index] || images[0];
   return (
@@ -111,12 +111,12 @@ export default function Product() {
   return <Overview key={id} id={id} />;
 }
 function Overview({ id }) {
-  const [preview, previewGallery] = useState(null);
-  const [p, set] = useState(null),
+  const [preview, setPreview] = useState(null);
+  const [fresh, set] = useState(null),
     [error, fail] = useState(""),
     [tick, retry] = useState(0);
   useLayoutEffect(() => {
-    previewGallery(recentGallery(id));
+    setPreview(recentProduct(id));
     window.scrollTo({ top: 0, behavior: "instant" });
   }, []);
   useEffect(() => {
@@ -128,7 +128,7 @@ function Overview({ id }) {
       });
     return () => ctrl.abort();
   }, [id, tick]);
-  const gallery = p || (!error && preview);
+  const p = fresh || (!error && preview?.product);
   const description =
     p && (p.description || notes[p.name.replace(/ Tee$/, "")]);
   return (
@@ -137,7 +137,7 @@ function Overview({ id }) {
         <ArrowLeft size={17} />
         Shop
       </Link>
-      {!gallery ? (
+      {!p ? (
         <div className="empty" role="status">
           {error || "Loading design…"}
           {error && (
@@ -154,8 +154,7 @@ function Overview({ id }) {
         </div>
       ) : (
         <div className={styles.layout}>
-          <Gallery key={gallery.imageUrls[0]} p={gallery} />
-          {p ? (<>
+          <Gallery key={p.imageUrls[0]} p={p} thumbnail={preview?.thumbnail} />
           <title>{p.name + " | Loomex Apparel"}</title>
           <section className={styles.details}>
             <SaveButton product={p} />
@@ -182,7 +181,6 @@ function Overview({ id }) {
               <Link href="/contact">Ask about this design</Link>
             </details>
           </section>
-          </>) : <div role="status">Loading details?</div>}
         </div>
       )}
     </main>

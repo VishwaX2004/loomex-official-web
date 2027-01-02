@@ -1,15 +1,15 @@
-// Reuse public gallery URLs while the detail request checks current stock and price.
-const galleries = new Map();
+// Reuse the public catalog snapshot while the detail request checks current stock and price.
+const productsById = new Map();
 export function rememberThumbnail(id, url) {
-  const entry = galleries.get(id);
+  const entry = productsById.get(id);
   if (entry) entry.thumbnail = url;
 }
-export function recentGallery(id) {
-  const entry = galleries.get(id);
-  return entry && Date.now() - entry.time < 120000 ? entry : null;
+export function recentProduct(id) {
+  const entry = productsById.get(id);
+  return entry && Date.now() - entry.time < 60000 ? entry : null;
 }
 
-﻿export async function api(path, body, signal) {
+export async function api(path, body, signal) {
   const catalog = !body && /^\/products(?:[/?]|$)/.test(path);
   let res;
   try {
@@ -53,8 +53,8 @@ export function recentGallery(id) {
   if (catalog && typeof window !== "undefined") {
     for (const item of Array.isArray(result.data) ? result.data : [result.data]) {
       if (!item?._id || !item.imageUrls?.length) continue;
-      galleries.set(item._id, { name: item.name, imageUrls: item.imageUrls, time: Date.now() });
-      if (galleries.size > 100) galleries.delete(galleries.keys().next().value);
+      productsById.set(item._id, { product: item, time: Date.now() });
+      if (productsById.size > 100) productsById.delete(productsById.keys().next().value);
     }
   }
   return result.data;
