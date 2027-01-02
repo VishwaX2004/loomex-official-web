@@ -43,7 +43,7 @@ function validateAndGetOrigin() {
     
     // Validate: must exist, must start with https in production, must be a valid URL origin
     if (!origin) {
-      throw Object.assign(new Error("Check APP_ORIGIN"), { code: "APP_ORIGIN_INVALID" });
+      throw Object.assign(new Error("Check APP_ORIGIN and VERCEL_PROJECT_PRODUCTION_URL"), { code: "APP_ORIGIN_INVALID" });
     }
     
     if (secure) {

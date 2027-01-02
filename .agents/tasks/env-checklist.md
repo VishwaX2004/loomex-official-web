@@ -56,14 +56,14 @@ These variables **must** be set in your Vercel project dashboard (Project Settin
 These are set automatically by Vercel and should NOT be manually configured:
 
 - **NODE_ENV**: Automatically set to `production` on Vercel; do not override
-- **VERCEL_PROJECT_PRODUCTION_URL**: Automatically set by Vercel to your project's domain (e.g., `loomexapparel.vercel.app`); used as fallback for APP_ORIGIN
+- **VERCEL_PROJECT_PRODUCTION_URL**: Automatically set by Vercel to your project's domain (e.g., `loomexapparel.vercel.app`); used as fallback for APP_ORIGIN. **This MUST be set by Vercel for the app to work.** If deployment fails with 503 errors on POST requests without this, verify your Vercel project exists and is properly connected.
 - **VERCEL_ENV**: Automatically set by Vercel; indicates the environment (production, preview, development)
 
 ## Variables NOT Used in Production
 
 These are development-only and should NOT be set in Vercel:
 
-- **APP_ORIGIN**: Do NOT set this; the fallback to `VERCEL_PROJECT_PRODUCTION_URL` is sufficient
+- **APP_ORIGIN**: Do NOT set this; the fallback to `VERCEL_PROJECT_PRODUCTION_URL` is sufficient. If `VERCEL_PROJECT_PRODUCTION_URL` is undefined (rare), the app will return 403 "Request origin or format rejected" on all POST requests. This is a sign of a misconfigured Vercel deployment.
 - **MONGODB_URI_FILE**: Only used locally for file-based secrets; Vercel uses direct env vars
 - Any `.env` local variables are NOT loaded in production; they must be set individually in Vercel
 
@@ -94,15 +94,21 @@ If you see 503 errors after setting these variables:
 
 2. **Verify Variables Are Set**: In Vercel project settings, confirm all required variables are visible under Environment Variables
 
-3. **Redeploy**: After updating variables, deployments may need a manual redeploy to pick them up:
+3. **POST Requests Failing with 403 "Request origin or format rejected"**:
+   - This indicates `VERCEL_PROJECT_PRODUCTION_URL` is undefined (very rare; sign of misconfigured Vercel deployment)
+   - Verify your Vercel project is properly created and connected to your GitHub repository
+   - Try redeploying: go to Deployments → select the latest → click "Redeploy"
+   - Check that your project domain is set correctly in Vercel project settings
+
+4. **Redeploy**: After updating variables, deployments may need a manual redeploy to pick them up:
    - Go to Deployments → select the latest → click "Redeploy"
 
-4. **Check Variable Formats**:
+5. **Check Variable Formats**:
    - MONGODB_URI must be a valid Atlas connection string (starts with `mongodb+srv://`)
    - SUPABASE_URL must start with `https://`
    - JWT_SECRET must be at least 32 characters
 
-5. **Check Expiration**: Supabase API keys don't expire by default, but if you've rotated them, update them in Vercel as well
+6. **Check Expiration**: Supabase API keys don't expire by default, but if you've rotated them, update them in Vercel as well
 
 ## Notes
 
