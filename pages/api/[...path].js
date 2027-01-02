@@ -30,7 +30,11 @@ export default async function handler(req, res) {
       const data = await readCatalog(catalog[1]);
       if (!data)
         return res.status(404).json({ error: "This design is unavailable." });
-      res.setHeader("Cache-Control", "public, max-age=0, must-revalidate");
+      // Cache only successful public reads. Checkout always rechecks current data.
+      if (!req.query.refresh) {
+        res.setHeader("Cache-Control", "public, max-age=10, must-revalidate");
+        res.setHeader("Vercel-CDN-Cache-Control", "public, s-maxage=30, stale-while-revalidate=30");
+      }
       return res.status(200).json({ data });
     }
     stage = "application";

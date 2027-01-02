@@ -1,3 +1,4 @@
+import Thumbnail from "../components/Thumbnail";
 ﻿import { useState } from "react";
 import { Search, X, SlidersHorizontal } from "lucide-react";
 import css from "./shop.module.css";
@@ -70,7 +71,7 @@ export function ShopTools({ items = [], count, filters: f, change }) {
   return (
     <div className={css.shop}>
       <div className={css.banner}>
-        {art && <img alt="" src={art} />}
+        {art && <Thumbnail loading="eager" fetchPriority="high" alt="" sizes="(max-width: 700px) 110vw, 80vw" src={art} />}
         <div>
           <small>LOOMEX / APPAREL</small>
           <h1>The collection</h1>

@@ -1,5 +1,5 @@
 ﻿export async function api(path, body, signal) {
-  const catalog = !body && /^\/products(?:\/|$)/.test(path);
+  const catalog = !body && /^\/products(?:[/?]|$)/.test(path);
   let res;
   try {
     if (catalog) {

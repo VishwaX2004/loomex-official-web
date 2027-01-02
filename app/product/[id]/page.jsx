@@ -7,7 +7,7 @@ import Thumbnail from "../../components/Thumbnail";
 import { Buy } from "../../components/Cart";
 import { SaveButton } from "../../components/Saved";
 import { api } from "../../components/api";
-import { isProductImage, responsiveSet } from "../../productImages";
+import { isProductImage } from "../../productImages";
 import styles from "./product.module.css";
 
 const notes = {
@@ -48,10 +48,9 @@ function Gallery({ p }) {
       >
         {src && !failed ? (
           <>
-            <img
-              key={src}
+            <Thumbnail loading="eager" fetchPriority="high" key={src}
               src={src}
-              srcSet={responsiveSet(src)}
+
               sizes="(max-width:760px) 90vw, 48vw"
               alt={p.name}
               onError={() => fail(true)}

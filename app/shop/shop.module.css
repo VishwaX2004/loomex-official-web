@@ -158,22 +158,28 @@
 }
 @media (max-width: 680px) {
   .banner {
-    padding: 24px 18px;
+    padding: clamp(20px, 6vw, 32px) clamp(14px, 4vw, 26px);
+    border-radius: 16px;
+    background-color: #101b30;
   }
   .banner h1 {
-    max-width: min-content;
-    font-size: clamp(26px, 8vw, 44px);
+    max-width: none;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    font-size: clamp(21px, 6.5vw, 42px);
+    margin-top: 7px;
   }
   .banner small {
     font-size: 8px;
   }
   .banner img {
-    width: 125%;
-    right: -13%;
+    width: 112%;
+    right: -14%;
+    height: auto;
     mask-image: linear-gradient(
       to right,
-      transparent 57%,
-      black 66%,
+      transparent 59%,
+      black 69%,
       black 88%,
       transparent 95%
     );

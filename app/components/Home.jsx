@@ -153,7 +153,7 @@ function LoadingPieces() {
   );
 }
 
-function Card({ p, index }) {
+function Card({ p, index, priority }) {
   const dialog = useRef(null);
   const [bad, setBad] = useState(false);
   const [open, setOpen] = useState(false);
@@ -173,7 +173,8 @@ function Card({ p, index }) {
           {available ? (
             <>
               <Thumbnail className="pieceImage"
-                loading={index < 2 ? "eager" : "lazy"}
+                loading={priority ? "eager" : "lazy"}
+                fetchPriority={priority && index === 0 ? "high" : "auto"}
                 onLoad={(e) => e.currentTarget.classList.add("loaded")}
                 src={src}
                 sizes="(max-width:559px) 89vw, (max-width:1023px) 44vw, (max-width:1450px) 26vw, 370px"
@@ -249,7 +250,7 @@ export function Featured({ mode = "home" }) {
     [tick, retry] = useState(0);
   useEffect(() => {
     const ctrl = new AbortController();
-    api(home ? "/products/featured" : "/products", null, ctrl.signal)
+    api((home ? "/products/featured" : "/products") + (tick ? "?refresh=" + Date.now() : ""), null, ctrl.signal)
       .then(show)
       .catch((e) => {
         if (!ctrl.signal.aborted) fail(e.message);
@@ -321,7 +322,7 @@ export function Featured({ mode = "home" }) {
       ) : visible?.length ? (
         <div className={gridClass}>
           {visible.map((p, index) => (
-            <Card index={index} key={p._id} p={p} />
+            <Card priority={!home && index < 3} index={index} key={p._id} p={p} />
           ))}
         </div>
       ) : (
@@ -365,8 +366,8 @@ function Reveal({ children, as: Element = motion.div, index = 0, className }) {
       whileInView={{ opacity: 1, y: 0, rotateX: 0, scale: 1 }}
       viewport={{ once: true, margin: "0px 0px 36px 0px" }}
       transition={{
-        duration: reduced ? 0 : 0.68,
-        delay: reduced ? 0 : (index % 3) * 0.075,
+        duration: reduced ? 0 : 0.32,
+        delay: reduced ? 0 : (index % 3) * 0.035,
         ease: [0.2, 0.75, 0.25, 1],
       }}
     >
