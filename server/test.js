@@ -1,4 +1,4 @@
-﻿import { MongoMemoryServer } from "mongodb-memory-server-core";
+import { MongoMemoryServer } from "mongodb-memory-server-core";
 import { randomBytes } from "node:crypto";
 import assert from "node:assert/strict";
 import mongoose from "mongoose";
@@ -25,7 +25,7 @@ try {
         "content-type": "application/json",
         ...headers,
       },
-      body: JSON.stringify(body),
+      body: Buffer.isBuffer(body) ? body : JSON.stringify(body),
     });
   const inquiry = {
     name: "Test",
@@ -103,6 +103,22 @@ try {
     /Expires=.*1970/,
   );
   assert.equal((await (await request("auth/me")).json()).data, null);
+  app.locals.imageStore = {
+    async upload(path, bytes) {
+      assert.equal(bytes.toString("ascii", 8, 12), "WEBP");
+      return { error: null };
+    },
+    getPublicUrl(path) {
+      return {
+        data: {
+          publicUrl:
+            "https://nrxysqtqnvufgrjrxyer.supabase.co/storage/v1/object/public/images/" +
+            path,
+        },
+      };
+    },
+  };
+  await (await import("./admin.test.js")).testAdmin(request);
   let status;
   for (let i = 0; i < 8; i++) status = (await request(login, {})).status;
   assert.equal(status, 429);

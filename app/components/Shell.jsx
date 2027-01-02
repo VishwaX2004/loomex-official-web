@@ -177,6 +177,9 @@ function Header({ user, setUser }) {
   );
 }
 export default function Shell({ children }) {
+  return usePathname() === "/admin" ? children : <Store>{children}</Store>;
+}
+function Store({ children }) {
   const [user, setUser] = useState(undefined);
   useEffect(() => {
     let live = true;

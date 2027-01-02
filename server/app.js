@@ -1,4 +1,5 @@
-﻿import { User, Product, Inquiry } from "./db.js";
+import admin from "./admin.js";
+import { User, Product, Inquiry } from "./db.js";
 import mongoose from "mongoose";
 import express from "express";
 import helmet from "helmet";
@@ -48,13 +49,17 @@ app.use(
       req.method === "POST" &&
       (req.get("origin") !== origin ||
         req.get("x-loomex") !== "1" ||
-        !req.is("application/json"))
+        !(
+          req.is("application/json") ||
+          (req.path === "/admin/images" && req.is("application/octet-stream"))
+        ))
     )
       return fail(res, 403, "Request origin or format rejected.");
     next();
   },
-  express.json({ limit: "8kb" }),
+  express.json({ limit: "32kb" }),
 );
+app.use("/api/admin", admin);
 const ready = () => mongoose.connection.readyState === 1;
 app.get("/api/health", (req, res) =>
   res.json({ data: { database: ready(), logo } }),
@@ -63,13 +68,22 @@ app.post("/api/auth/logout", (req, res) =>
   res.clearCookie(cookie, options).json({ data: null }),
 );
 app.get("/api/auth/me", async (req, res) => {
-  let id;
+  let id, version;
   try {
-    id = jwt.verify(req.cookies[cookie], key, { algorithms: ["HS256"] }).sub;
+    const claims = jwt.verify(req.cookies[cookie], key, {
+      algorithms: ["HS256"],
+    });
+    id = claims.sub;
+    version = claims.version ?? 0;
   } catch {
     return res.json({ data: null });
   }
-  res.json({ data: await User.findById(id, "name email") });
+  res.json({
+    data: await User.findOne(
+      { _id: id, sessionVersion: version || { $in: [null, 0] } },
+      "name email",
+    ),
+  });
 });
 app.post(
   "/api/contact",
@@ -116,10 +130,16 @@ app.get("/api/products/:id", async (req, res) => {
 let userIndexes;
 function startSession(res, user) {
   res
-    .cookie(cookie, jwt.sign({ sub: user.id }, key, { expiresIn: "2h" }), {
-      ...options,
-      maxAge: 7200000,
-    })
+    .cookie(
+      cookie,
+      jwt.sign({ sub: user.id, version: user.sessionVersion ?? 0 }, key, {
+        expiresIn: "2h",
+      }),
+      {
+        ...options,
+        maxAge: 7200000,
+      },
+    )
     .json({ data: { name: user.name, email: user.email } });
 }
 app.post(

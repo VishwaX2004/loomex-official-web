@@ -25,8 +25,13 @@ export default function Login({ register = false }) {
       new FormData(e.currentTarget),
     );
     if (register && !name.trim()) return fail("Enter your name.");
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
-      return fail("Enter a valid email address.");
+    const staff = !register && /^[a-z0-9_.-]{3,40}$/i.test(email.trim());
+    if (!staff && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
+      return fail(
+        register
+          ? "Enter a valid email address."
+          : "Enter a valid email address or admin username.",
+      );
     if (register && (!password.trim() || [...password].length < 12))
       return fail("Use at least 12 characters.");
     if (!password || new TextEncoder().encode(password).length > 72)
@@ -34,6 +39,10 @@ export default function Login({ register = false }) {
     setBusy(true);
     fail("");
     try {
+      if (staff) {
+        await api("/admin/login", { username: email.trim(), password });
+        return router.replace("/admin");
+      }
       setUser(
         await api(register ? "/auth/register" : "/auth/login", {
           name,
@@ -98,15 +107,19 @@ export default function Login({ register = false }) {
             </div>
           )}
           <div>
-            <label htmlFor="email">Email address</label>
+            <label htmlFor="email">
+              {register ? "Email address" : "Email address or admin username"}
+            </label>
             <input
               id="email"
-              type="email"
+              type={register ? "email" : "text"}
+              autoCapitalize="none"
+              spellCheck={false}
               name="email"
               autoComplete="username"
               maxLength={180}
               required
-              placeholder="you@example.com"
+              placeholder={register ? "you@example.com" : "Email or username"}
             />
           </div>
           <div>

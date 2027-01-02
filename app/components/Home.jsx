@@ -258,6 +258,15 @@ export function Featured({ mode = "home" }) {
       });
     return () => ctrl.abort();
   }, [tick, home]);
+  useEffect(() => {
+    if (!window.BroadcastChannel) return;
+    const channel = new BroadcastChannel("loomex-catalog");
+    channel.onmessage = () => {
+      fail("");
+      retry((t) => t + 1);
+    };
+    return () => channel.close();
+  }, []);
   const visible = items?.filter(
     (p) =>
       (!saved || ids.includes(p._id)) &&

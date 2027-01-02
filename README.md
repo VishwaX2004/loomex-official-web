@@ -60,3 +60,11 @@ For database errors check the Vault path or URI, IP access, DNS and database per
 
 
 The /contact form posts to /api/contact. Review messages in the inquiries collection of the configured MongoDB database. No email notifications are sent.
+
+## Store administration
+
+Open /admin. The owner uses a separate username and staff session. Replace the temporary password on first login in development before any production deployment. Staff passwords require at least 12 characters and at most 72 bytes. One hour sessions end on logout or a new login. Only the owner can create, edit, reset or remove other administrators. Customers cannot access staff APIs. Password resets invalidate previous sessions.
+
+Open /admin#products and choose New product. Select up to 12 JPG, PNG or WebP photos (8 MB and 32 megapixels each). Photos upload immediately to the public images bucket under products/catalog/. Make cover sets the storefront thumbnail. Removing a photo or cancelling the editor does not delete uploaded files. The server reads LOOMEX_SUPABASE_SECRET_KEY or the external file specified by LOOMEX_SUPABASE_SECRET_KEY_FILE. Never expose either to client code. New active products appear in the latest 12 homepage pieces and in Shop. Set prices, currency, colors and sizes, turn off Preview and mark Active to list a priced design. Hiding a product preserves its record. Orders are entered manually with historical item names, variants, unit prices and quantities. The cart does not place orders. Sales count currently paid orders by payment date, grouped by currency. Refunds and deletions remove them from totals. Reports export daily CSV totals with Colombo dates. Inquiries are read-only.
+
+For a new development database only, set LOOMEX_PASSWORD_FILE to the path of a private temporary password file outside the repository and run node server/bootstrap.js. It targets the loomex database and never replaces an existing owner. Do not expose development servers publicly.
