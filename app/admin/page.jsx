@@ -511,6 +511,7 @@ export default function Office() {
   const dialog = useRef(null);
   const k = staff?.change ? "password" : view,
     summary = ["dashboard", "reports"].includes(k);
+  const editorKind = k === "users" && draft?.role === "Admin" ? "admins" : k;
   function go(next, query = "") {
     if (location.hash !== "#" + next) history.pushState(null, "", "#" + next);
     setView(next);
@@ -780,7 +781,11 @@ export default function Office() {
             {!summary && (
               <input
                 type="search"
-                placeholder={"Search " + k}
+                placeholder={
+                  k === "users"
+                    ? "Search name, email, username or role"
+                    : "Search " + k
+                }
                 aria-label={"Search " + k}
                 value={q}
                 onChange={(e) => {
@@ -808,12 +813,15 @@ export default function Office() {
             ) : (
               <section>
                 {data.rows.map((r) => (
-                  <div key={r._id} className="record">
+                  <div key={r._id} className="record" data-current={r.current}>
                     {r.imageUrls?.[0] && (
                       <img width="74" alt="" src={r.imageUrls[0]} />
                     )}
                     <div>
                       <b>{r.customer || r.name}</b>
+                      {r.current && (
+                        <span className="meTag">You &middot; Signed in</span>
+                      )}
                       <p>
                         {r.email || r.username || r.contact || r.category} ·{" "}
                         {date(r.createdAt)}
@@ -828,42 +836,49 @@ export default function Office() {
                       {r.message && <p>{r.message}</p>}
                     </div>
                     <div>
-                      {k === "products"
-                        ? (r.preview
-                            ? "Preview"
-                            : money(r.discountedPrice ?? r.price, r.currency)) +
-                          (r.active ? " · Active" : " · Hidden")
-                        : k === "orders"
-                          ? money(r.total, r.currency) +
-                            " · " +
-                            r.payment +
-                            " · " +
-                            r.status
-                          : r.owner
-                            ? "Owner"
-                            : ""}
+                      {k === "products" ? (
+                        (r.preview
+                          ? "Preview"
+                          : money(r.discountedPrice ?? r.price, r.currency)) +
+                        (r.active ? " · Active" : " · Hidden")
+                      ) : k === "orders" ? (
+                        money(r.total, r.currency) +
+                        " · " +
+                        r.payment +
+                        " · " +
+                        r.status
+                      ) : k === "users" ? (
+                        <span className="roleTag" data-role={r.role}>
+                          {r.owner ? "Admin (owner)" : r.role}
+                        </span>
+                      ) : (
+                        ""
+                      )}
                     </div>
-                    {!r.owner && k !== "inquiries" && (
-                      <>
-                        <button
-                          onClick={() => {
-                            fail("");
-                            edit(r);
-                          }}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          className="danger"
-                          onClick={() => {
-                            fail("");
-                            edit({ ...r, remove: true });
-                          }}
-                        >
-                          Delete
-                        </button>
-                      </>
-                    )}
+                    {!r.owner &&
+                      !r.current &&
+                      (r.role !== "Admin" || staff.owner) &&
+                      k !== "inquiries" && (
+                        <>
+                          <button
+                            onClick={() => {
+                              fail("");
+                              edit(r);
+                            }}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            className="danger"
+                            onClick={() => {
+                              fail("");
+                              edit({ ...r, remove: true });
+                            }}
+                          >
+                            Delete
+                          </button>
+                        </>
+                      )}
                   </div>
                 ))}
                 {!data.rows.length && <p>No matching records.</p>}
@@ -918,7 +933,7 @@ export default function Office() {
                 <button
                   className="danger"
                   disabled={busy}
-                  onClick={() => act(k + "/delete", draft)}
+                  onClick={() => act(editorKind + "/delete", draft)}
                 >
                   Delete permanently
                 </button>
@@ -926,11 +941,11 @@ export default function Office() {
             </>
           ) : (
             <Editor
-              kind={k}
+              kind={editorKind}
               uploading={uploading}
               setUploading={setUploading}
               initial={draft}
-              submit={(v) => act(k + (v._id ? "/edit" : "/create"), v)}
+              submit={(v) => act(editorKind + (v._id ? "/edit" : "/create"), v)}
               busy={busy}
               error={error}
               cancel={() => {

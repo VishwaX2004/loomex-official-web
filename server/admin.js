@@ -316,7 +316,7 @@ router.get("/:kind", async (req, res) => {
           products: ["name", "category"],
           orders: ["customer", "contact", "payment", "status"],
           admins: ["username", "name"],
-          users: ["name", "email"],
+          users: ["name", "email", "username", "role"],
           inquiries: ["name", "email"],
         }[req.params.kind].map((k) => ({
           [k]: new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"),
@@ -325,6 +325,49 @@ router.get("/:kind", async (req, res) => {
     : {};
   if (q && mongoose.isObjectIdOrHexString(q)) filter.$or.push({ _id: q });
   const page = Math.max(1, Math.min(100000, parseInt(req.query.page) || 1));
+  if (M === User) {
+    if (q && mongoose.isObjectIdOrHexString(q))
+      filter.$or.at(-1)._id = new mongoose.Types.ObjectId(q);
+    const common = { name: 1, createdAt: 1, updatedAt: 1 };
+    const [result] = await User.aggregate([
+      {
+        $project: {
+          ...common,
+          email: 1,
+          role: { $literal: "Customer" },
+          current: { $literal: false },
+        },
+      },
+      {
+        $unionWith: {
+          coll: Admin.collection.name,
+          pipeline: [
+            {
+              $project: {
+                ...common,
+                username: 1,
+                owner: 1,
+                role: { $literal: "Admin" },
+                current: { $eq: ["$_id", req.staff._id] },
+              },
+            },
+          ],
+        },
+      },
+      { $match: filter },
+      {
+        $facet: {
+          rows: [
+            { $sort: { current: -1, role: 1, createdAt: -1, _id: -1 } },
+            { $skip: (page - 1) * 15 },
+            { $limit: 15 },
+          ],
+          counts: [{ $count: "total" }],
+        },
+      },
+    ]);
+    return ok(res, { rows: result.rows, total: result.counts[0]?.total ?? 0 });
+  }
   const [rows, total] = await Promise.all([
     M.find(filter)
       .select(M === Product ? "+stock" : "")

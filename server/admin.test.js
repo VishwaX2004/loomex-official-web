@@ -115,6 +115,19 @@ export async function testAdmin(request) {
       await run("login", { username: "manager", password });
       await run("password", { current: password, password: temp });
       await run("admins", undefined, 403);
+      const directory = await run("users");
+      assert.equal(directory.rows[0].username, "manager");
+      assert.equal(directory.rows.filter((r) => r.current).length, 1);
+      assert(directory.rows.some((r) => r.owner && r.role === "Admin"));
+      assert(directory.rows.some((r) => r.role === "Customer"));
+      assert(
+        directory.rows.every(
+          (r) => !r.session && !r.passwordHash && !r.expires,
+        ),
+      );
+      assert.equal((await run("users?q=manager")).rows[0].current, true);
+      assert.equal((await run("users?q=Admin")).total, 2);
+      await run("admins/delete", owner, 403);
       cookie = saved;
     }
     await run(kind + "/delete", await get());
