@@ -110,12 +110,17 @@ app.use(
         const validOrigin = validateAndGetOrigin();
         const requestOrigin = req.get("origin");
         const xLoomexHeader = req.get("x-loomex");
+        // Validate the media type independently of proxy transfer framing.
+        const mediaType = req.get("content-type")?.split(";")[0].trim().toLowerCase();
         const hasValidContent =
-          req.is("application/json") ||
+          mediaType === "application/json" ||
           (["/admin/images", "/account/photo"].includes(req.path) &&
-            req.is("application/octet-stream"));
+            mediaType === "application/octet-stream");
 
-        const originValid = requestOrigin === validOrigin;
+        const originValid = requestOrigin === validOrigin ||
+          (requestOrigin === undefined &&
+            req.get("sec-fetch-site") === "same-origin" &&
+            req.get("host")?.toLowerCase() === new URL(validOrigin).host);
         if (!originValid || xLoomexHeader !== "1" || !hasValidContent) {
 
           return fail(res, 403, "Request origin or format rejected.");

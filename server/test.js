@@ -33,6 +33,27 @@ try {
   const catalog = await request("products");
   assert.match(catalog.headers.get("cache-control"), /must-revalidate/);
   assert.equal((await request("products", undefined, {"cache-control": "max-age=0", "if-none-match": catalog.headers.get("etag")})).status, 304);
+  // Exercise browser metadata without creating records or consuming login attempts.
+  for (const [site, origin, marker, status] of [
+    ["same-origin", undefined, "1", 404],
+    ["cross-site", undefined, "1", 403],
+    ["same-origin", "null", "1", 403],
+    ["same-origin", "https://invalid.example", "1", 403],
+    ["same-origin", undefined, "0", 403],
+  ]) {
+    const http = await import("node:http");
+    const code = await new Promise((resolve, reject) => {
+      const r = http.request({ hostname: "127.0.0.1", port: server.address().port,
+        path: "/api/test-origin", method: "POST", headers: {
+          host: "localhost:5173", "sec-fetch-site": site,
+          "content-type": "application/json; charset=utf-8", "x-loomex": marker,
+          ...(origin ? { origin } : {}),
+        } }, response => { response.resume(); resolve(response.statusCode); });
+      r.on("error", reject);
+      r.end("{}");
+    });
+    assert.equal(code, status);
+  }
   const inquiry = {
     name: "Test",
     email: "test@example.org",
