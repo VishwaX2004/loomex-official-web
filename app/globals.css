@@ -1435,3 +1435,21 @@ body:has(dialog[open]) {
     transform: none !important;
   }
 }
+
+@media (max-width: 760px) {
+  .pieceDialog button {
+    top: 2px;
+    right: 3px;
+    background: transparent;
+    box-shadow: none;
+  }
+  .pieceDialog button svg {
+    box-sizing: content-box;
+    width: 16px;
+    height: 16px;
+    padding: 7px;
+    border-radius: 50%;
+    background: white;
+    box-shadow: 0 2px 10px #0c15261a;
+  }
+}
