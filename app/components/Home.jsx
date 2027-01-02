@@ -1,5 +1,5 @@
 ﻿"use client";
-import { useRef, useState, useEffect, useLayoutEffect } from "react";
+import { useRef, useState, useEffect } from "react";
 
 import { ShopTools, filterProducts } from "../shop/ShopTools";
 import { Buy } from "./Cart";
@@ -92,7 +92,7 @@ function Hero() {
           <a className="btn" href="/#featured">
             Explore featured <ArrowRight />
           </a>
-          <a className="under" href="/#collections">
+          <a className="under" href="/shop">
             Collection <ArrowUpRight />
           </a>
         </div>
@@ -244,12 +244,6 @@ export function Featured({ mode = "home" }) {
   const [items, show] = useState(),
     [error, fail] = useState(""),
     [tick, retry] = useState(0);
-  useLayoutEffect(() => {
-    if ((items || error) && location.hash === "#collections")
-      document
-        .getElementById("collections")
-        ?.scrollIntoView({ behavior: "instant" });
-  }, [items, error]);
   useEffect(() => {
     const ctrl = new AbortController();
     api(home ? "/products/featured" : "/products", null, ctrl.signal)
@@ -346,7 +340,7 @@ export function Featured({ mode = "home" }) {
           ) : (
             <>
               <h3>Products coming soon</h3>
-              <a className="under" href="/#collections">
+              <a className="under" href="/shop">
                 Preview collection <ArrowRight />
               </a>
             </>
@@ -394,32 +388,6 @@ export default function Home() {
           </div>
         </div>
         <Featured />
-        <section
-          className="wrap blockspace border-t border-slate-200"
-          id="collections"
-        >
-          <div className="label">
-            <i /> Concept previews
-          </div>
-          <h2>Collection</h2>
-          <div className="grid md:grid-cols-3 gap-5 mt-9">
-            {[
-              [12, "Ryu", "Myth & legend"],
-              [13, "Tsuru", "In flight"],
-              [11, "Ronin", "After dark"],
-            ].map(([id, title, name], i) => (
-              <Reveal key={id} index={i}>
-                <figure className="tile">
-                  <Art item={[id, title]} lazy />
-                  <figcaption>
-                    <small>0{i + 1} / PREVIEW</small>
-                    <h3>{name}</h3>
-                  </figcaption>
-                </figure>
-              </Reveal>
-            ))}
-          </div>
-        </section>
         <Reveal>
           <section className="wrap values grid md:grid-cols-3 gap-8">
             {[

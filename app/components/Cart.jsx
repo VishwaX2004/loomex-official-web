@@ -1,5 +1,6 @@
 "use client";
 import { createContext, useContext, useEffect, useState } from "react";
+import PageBanner from "./PageBanner";
 import Link from "next/link";
 import { ShoppingBag, Minus, Plus, Trash2, Shirt, Check } from "lucide-react";
 import { api } from "./api";
@@ -55,6 +56,16 @@ export function CartProvider({ children }) {
       setAndSave(next);
     }
   }
+  function resize(id, size) {
+    const [product, color = "Default"] = id.split(":");
+    const target = [product, color, encodeURIComponent(size)].join(":");
+    if (target === id) return;
+    const next = { ...items };
+    next[target] = (next[target] || 0) + next[id];
+    if (next[target] > 99) return;
+    delete next[id];
+    setAndSave(next);
+  }
   function setAndSave(next) {
     set(next);
     try {
@@ -65,7 +76,7 @@ export function CartProvider({ children }) {
   }
   const count = Object.values(items || {}).reduce((a, b) => a + b, 0);
   return (
-    <Cart.Provider value={{ items, count, update }}>
+    <Cart.Provider value={{ items, count, update, resize }}>
       {children}
       {warning && (
         <p role="alert" className="fixed bottom-0 bg-white p-3">
@@ -155,7 +166,7 @@ export function Buy({ p, detail = false }) {
   return (
     <div className="buy">
       <Prices price={price} />
-      {(detail || prompt) && (
+      {detail && (
         <div className="variants">
           {colors.length > 0 && (
             <fieldset>
@@ -202,36 +213,47 @@ export function Buy({ p, detail = false }) {
           )}
         </div>
       )}
-      <button
-        className="btn"
-        disabled={!items || !price || n >= 99}
-        onClick={() => {
-          if (sizes.length && !size) {
-            ask(true);
-            return;
-          }
-          update(line, n + 1);
-          flash(true);
-        }}
-        aria-label={"Add " + p.name + " to cart"}
-      >
-        {added ? <Check size={17} /> : <ShoppingBag size={17} />}
-        <span aria-live="polite">
-          {!price
-            ? "Coming soon"
-            : n >= 99
-              ? "Limit reached"
-              : added
-                ? "Added"
-                : "Add to cart"}
-        </span>
-      </button>
+      {!detail && sizes.length > 0 ? (
+        <Link
+          className="btn"
+          href={"/product/" + p._id}
+          aria-label={"Choose size for " + p.name}
+        >
+          <ShoppingBag size={17} />
+          Choose size
+        </Link>
+      ) : (
+        <button
+          className="btn"
+          disabled={!items || !price || n >= 99}
+          onClick={() => {
+            if (sizes.length && !size) {
+              ask(true);
+              return;
+            }
+            update(line, n + 1);
+            flash(true);
+          }}
+          aria-label={"Add " + p.name + " to cart"}
+        >
+          {added ? <Check size={17} /> : <ShoppingBag size={17} />}
+          <span aria-live="polite">
+            {!price
+              ? "Coming soon"
+              : n >= 99
+                ? "Limit reached"
+                : added
+                  ? "Added"
+                  : "Add to cart"}
+          </span>
+        </button>
+      )}
       {n > 0 && <Link href="/cart">View cart</Link>}
     </div>
   );
 }
 export function CartPage() {
-  const { items, count, update } = useCart();
+  const { items, count, update, resize } = useCart();
   const [products, load] = useState(null),
     [error, fail] = useState(false),
     [tick, retry] = useState(0);
@@ -264,11 +286,7 @@ export function CartPage() {
   });
   return (
     <main className="wrap blockspace basket">
-      <div className="label">
-        <i />
-        Loomex Apparel
-      </div>
-      <h1 className="aboutTitle">Your cart</h1>
+      <PageBanner design="High Tide" label={items ? count + (count === 1 ? " ITEM" : " ITEMS") : "BAG"}>Your cart</PageBanner>
       {!items ? (
         <p>Loading cart…</p>
       ) : !count ? (
@@ -322,14 +340,39 @@ export function CartPage() {
                         name
                       )}
                     </h3>
-                    {id.includes(":") && (
-                      <p>
-                        {id
-                          .split(":")
-                          .slice(1)
-                          .map(decodeURIComponent)
-                          .join(" / ")}
-                      </p>
+                    {p?.sizes?.length ? (
+                      <div className="cartOptions">
+                        <label>
+                          Size
+                          <select
+                            aria-label={"Size for " + name}
+                            value={decodeURIComponent(id.split(":")[2] || "")}
+                            onChange={(e) => resize(id, e.target.value)}
+                          >
+                            <option disabled value="">
+                              Choose size
+                            </option>
+                            {p.sizes.map((v) => (
+                              <option key={v}>{v}</option>
+                            ))}
+                          </select>
+                        </label>
+                        {id.split(":")[1] && id.split(":")[1] !== "Default" && (
+                          <span>
+                            Color <b>{decodeURIComponent(id.split(":")[1])}</b>
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      id.includes(":") && (
+                        <p>
+                          {id
+                            .split(":")
+                            .slice(1)
+                            .map(decodeURIComponent)
+                            .join(" / ")}
+                        </p>
+                      )
                     )}
                     {price ? (
                       <Prices price={price} />
@@ -392,9 +435,17 @@ export function CartPage() {
                 </strong>
               </div>
             ))}
-            <Link href="/checkout" className="btn w-full">
-              Proceed to checkout
-            </Link>
+            {rows.some(
+              ({ p, id }) =>
+                p?.sizes?.length &&
+                !p.sizes.includes(decodeURIComponent(id.split(":")[2] || "")),
+            ) ? (
+              <p role="status">Choose a size for each item before checkout.</p>
+            ) : (
+              <Link href="/checkout" className="btn w-full">
+                Proceed to checkout
+              </Link>
+            )}
           </aside>
         </div>
       )}

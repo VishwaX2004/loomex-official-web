@@ -3,13 +3,14 @@ import { useState, useEffect, useRef } from "react";
 
 import { CartProvider, useCart } from "./Cart";
 import { SavedProvider, useSaved } from "./Saved";
+import { ProfileMenu } from "./ProfileMenu";
 import { Heart, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext } from "react";
 import { MotionConfig } from "motion/react";
 export const Session = createContext(null);
-import { UserRound, Menu, X, LogOut } from "lucide-react";
+import { UserRound, Menu, X } from "lucide-react";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { api } from "./api";
 
@@ -127,15 +128,11 @@ function Header({ user, setUser }) {
             {count > 0 && <span>{count}</span>}
           </Link>
           {user ? (
-            <button
-              className="account"
-              onClick={logout}
-              aria-label={"Log out " + user.name}
-            >
-              <span className="truncate max-w-20">{user.name}</span>
-              <LogOut size={17} />
-              Log out
-            </button>
+            <ProfileMenu
+              user={user}
+              logout={logout}
+              closeNav={() => toggle(false)}
+            />
           ) : (
             <Link
               className="account"

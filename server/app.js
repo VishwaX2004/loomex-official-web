@@ -1,3 +1,4 @@
+import { uploadImage } from "./images.js";
 import checkout from "./checkout.js";
 import admin from "./admin.js";
 import { User, Product, Inquiry } from "./db.js";
@@ -52,7 +53,8 @@ app.use(
         req.get("x-loomex") !== "1" ||
         !(
           req.is("application/json") ||
-          (req.path === "/admin/images" && req.is("application/octet-stream"))
+          (["/admin/images", "/account/photo"].includes(req.path) &&
+            req.is("application/octet-stream"))
         ))
     )
       return fail(res, 403, "Request origin or format rejected.");
@@ -85,12 +87,12 @@ async function currentUser(req) {
       blocked: { $ne: true },
       sessionVersion: version || { $in: [null, 0] },
     },
-    "name email billing",
+    "name email billing avatar sessionVersion",
   );
 }
 app.get("/api/auth/me", async (req, res) => {
   const u = await currentUser(req);
-  res.json({ data: u ? { _id: u.id, name: u.name, email: u.email } : null });
+  res.json({ data: u ? profile(u) : null });
 });
 app.use(
   "/api/checkout",
@@ -156,7 +158,7 @@ function startSession(res, user) {
         maxAge: 7200000,
       },
     )
-    .json({ data: { name: user.name, email: user.email } });
+    .json({ data: {name:user.name,email:user.email,avatar:user.avatar} });
 }
 app.post(
   "/api/auth/register",
@@ -227,6 +229,94 @@ app.post(
     if (!match || !user || user.blocked)
       return fail(res, 401, "Incorrect email or password.");
     startSession(res, user);
+  },
+);
+function profile(u) {
+  return { _id: u.id, name: u.name, email: u.email, avatar: u.avatar };
+}
+app.use(
+  "/api/account",
+  rateLimit({
+    windowMs: 900000,
+    limit: 20,
+    message: { error: "Please try again later." },
+  }),
+  async (req, res, next) => {
+    const u = await currentUser(req);
+    if (!u) return fail(res, 401, "Please log in again.");
+    req.profileUser = u;
+    req.accountFilter = {
+      _id: u.id,
+      blocked: { $ne: true },
+      sessionVersion: u.sessionVersion || { $in: [null, 0] },
+    };
+    next();
+  },
+);
+async function updateProfile(req, res, fields) {
+  const u = await User.findOneAndUpdate(
+    req.accountFilter,
+    { $set: fields },
+    { returnDocument: "after", runValidators: true },
+  );
+  if (!u) return fail(res, 401, "Please log in again.");
+  res.json({ data: profile(u) });
+}
+app.post(
+  "/api/account/photo",
+  express.raw({ type: "application/octet-stream", limit: "5mb" }),
+  (req, res) => {
+    req.saveAvatar = (avatar) => updateProfile(req, res, { avatar });
+    return uploadImage(req, res);
+  },
+);
+app.post("/api/account/profile", (req, res) => {
+  const { name, email } = req.body || {};
+  if (
+    email !== undefined ||
+    typeof name !== "string" ||
+    !name.trim() ||
+    name.length > 80
+  )
+    return fail(res, 400, "Only your display name can be edited here.");
+  return updateProfile(req, res, { name: name.trim() });
+});
+app.post(
+  "/api/account/password",
+  rateLimit({
+    windowMs: 900000,
+    limit: 6,
+    message: { error: "Please wait before trying again." },
+  }),
+  async (req, res) => {
+    const { current, password } = req.body || {};
+    if (
+      typeof current !== "string" ||
+      Buffer.byteLength(current) > 72 ||
+      typeof password !== "string" ||
+      !password.trim() ||
+      [...password].length < 8 ||
+      Buffer.byteLength(password) > 72 ||
+      password === current
+    )
+      return fail(
+        res,
+        400,
+        "Choose a different password with at least 8 characters and at most 72 bytes.",
+      );
+    const old = await User.findOne(req.accountFilter).select("+passwordHash");
+    if (!old || !(await bcrypt.compare(current, old.passwordHash)))
+      return fail(res, 400, "Current password is incorrect.");
+    const u = await User.findOneAndUpdate(
+      { ...req.accountFilter, passwordHash: old.passwordHash },
+      {
+        $set: { passwordHash: await bcrypt.hash(password, 12) },
+        $inc: { sessionVersion: 1 },
+      },
+      { returnDocument: "after" },
+    );
+    if (!u) return fail(res, 401, "Please log in again.");
+    startSession(res, u);
   },
 );
 app.use("/api", (req, res) => fail(res, 404, "Unknown endpoint"));

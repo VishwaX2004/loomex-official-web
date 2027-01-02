@@ -1,28 +1,20 @@
 ﻿import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import PageBanner from "../components/PageBanner";
 import { Art } from "../components/Home";
 export const metadata = { title: "About | Loomex Apparel" };
 export default function Page() {
   return (
-    <main className="wrap blockspace">
-      <section className="grid md:grid-cols-2 items-center gap-10">
-        <div>
-          <div className="label">
-            <i /> About Loomex Apparel
-          </div>
-          <h1 className="aboutTitle">
-            Two sides.
-            <br />
-            One story.
-          </h1>
-          <p className="max-w-md">
-            Our graphic tees start with a small detail on the front. Turn the
-            tee around and the same detail opens into a full illustration.
-          </p>
-        </div>
-        <Art item={[7, "Black Sakura"]} />
+    <main className="wrap blockspace storyPage">
+      <PageBanner design="Black Sakura" label="OUR STORY">About Loomex</PageBanner>
+      <section className="storyIntro">
+        <h2>Two sides.<br />One story.</h2>
+        <p className="max-w-md">
+          Our graphic tees start with a small detail on the front. Turn the
+          tee around and the same detail opens into a full illustration.
+        </p>
       </section>
-      <section className="grid md:grid-cols-2 gap-10 items-center border-t border-slate-200 mt-16 pt-16">
+      <section className="grid md:grid-cols-2 gap-10 items-center border-t border-slate-200 pt-10">
         <Art item={[8, "Koi Current"]} />
         <div>
           <div className="label">

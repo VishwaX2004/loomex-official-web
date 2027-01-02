@@ -84,7 +84,7 @@ export default function Footer() {
             {[
               ["/", "Home"],
               ["/shop", "Shop"],
-              ["/#collections", "Collection"],
+              ["/shop", "Collection"],
               ["/cart", "Cart"],
               ["/about", "About"],
               ["/contact", "Contact"],

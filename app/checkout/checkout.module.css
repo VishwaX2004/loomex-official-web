@@ -106,3 +106,10 @@
     gap: 16px;
   }
 }
+@media (max-width:480px) {
+  .fields { grid-template-columns: minmax(0,1fr); }
+  .page section { padding:15px; border-radius:16px; }
+  .page dl div { flex-wrap:wrap; }
+  .page dd { margin-left:auto; }
+  .page fieldset { min-width:0; }
+}

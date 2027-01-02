@@ -26,7 +26,7 @@ export default function Login({ register = false }) {
     [error, fail] = useState("");
   async function submit(e) {
     e.preventDefault();
-    const { name, email, password } = Object.fromEntries(
+    const { name, email, password, confirmation } = Object.fromEntries(
       new FormData(e.currentTarget),
     );
     if (register && !name.trim()) return fail("Enter your name.");
@@ -41,6 +41,8 @@ export default function Login({ register = false }) {
       return fail("Use at least 8 characters.");
     if (!password || new TextEncoder().encode(password).length > 72)
       return fail("Enter your password (up to 72 bytes).");
+    if (register && confirmation !== password)
+      return fail("Passwords do not match.");
     setBusy(true);
     fail("");
     try {
@@ -157,6 +159,19 @@ export default function Login({ register = false }) {
               </button>
             </div>
           </div>
+          {register && (
+            <div>
+              <label htmlFor="confirmation">Confirm password</label>
+              <input
+                id="confirmation"
+                name="confirmation"
+                type={visible ? "text" : "password"}
+                autoComplete="new-password"
+                required
+                placeholder="Repeat password"
+              />
+            </div>
+          )}
         </div>
         {error && <p role="alert">{error}</p>}
         <button className="btn w-full" disabled={busy || !ready}>

@@ -908,3 +908,11 @@ body:has(.office) footer {
     font-size: 15px;
   }
 }
+@media (max-width:600px) {
+  .office .desk :is(section,form,fieldset,.fieldGrid,.metrics,.facts,.reportTools) { min-width:0; overflow-wrap:anywhere; }
+  .office .desk :is(input,select,textarea) { min-width:0; max-width:100%; font-size:16px; }
+  .office .desk button { min-height:44px; }
+  .office .reportTools { flex-wrap:wrap; }
+  .office .reportScroll { overscroll-behavior-x:contain; }
+  .office .facts { grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr)); }
+}

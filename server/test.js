@@ -1,4 +1,4 @@
-import { MongoMemoryReplSet } from "mongodb-memory-server-core";
+﻿import { MongoMemoryReplSet } from "mongodb-memory-server-core";
 import { randomBytes } from "node:crypto";
 import assert from "node:assert/strict";
 import mongoose from "mongoose";
@@ -104,7 +104,10 @@ try {
   assert.equal(me.email, email);
   assert(!me.passwordHash);
   const tee = await Product.findOne({ active: true });
-  const cart = { [tee.id]: 2 },
+  tee.sizes = ["S", "M", "L", "XL", "XXL"];
+  await tee.save();
+  const line = tee.id + ":Default:XL";
+  const cart = { [line]: 2 },
     billing = {
       street: "Test road",
       city: "Test city",
@@ -114,12 +117,19 @@ try {
   const checkout = async (body) =>
     (await request("checkout", body, { cookie })).json();
   assert.equal((await request("checkout", { cart })).status, 401);
+  assert.ok((await checkout({ cart: { [tee.id]: 1 } })).error);
+  for (const size of tee.sizes)
+    assert.equal(
+      (await checkout({ cart: { [tee.id + ":Default:" + size]: 1 } })).data
+        .lines[0].variant,
+      size,
+    );
   for (const method of ["COD", "Bank transfer"]) {
     const { data: q } = await checkout({ cart });
     assert.equal(q.total, 470);
     if (method !== "COD") assert.equal(q.billing.street, billing.street);
     const payload = { cart, billing, method, token: q.token };
-    assert.ok((await checkout({ ...payload, cart: { [tee.id]: 3 } })).error);
+    assert.ok((await checkout({ ...payload, cart: { [line]: 3 } })).error);
     const { data: placed } = await checkout(payload);
     assert.equal(
       placed.orderId,
@@ -133,15 +143,11 @@ try {
     ).data;
     assert.equal(receipt.total, 470);
     assert.equal(receipt.method, method);
+    assert.equal(receipt.lines[0].variant, "XL");
   }
   assert.equal(await mongoose.model("Order").countDocuments(), 2);
   await mongoose.model("Order").deleteMany({ buyer: me._id });
   console.log("Checkout passed");
-  assert.match(
-    (await request("auth/logout", {}, { cookie })).headers.get("set-cookie"),
-    /Expires=.*1970/,
-  );
-  assert.equal((await (await request("auth/me")).json()).data, null);
   app.locals.imageStore = {
     async upload(path, bytes) {
       assert.equal(bytes.toString("ascii", 8, 12), "WEBP");
@@ -157,6 +163,75 @@ try {
       };
     },
   };
+
+  assert.equal(
+    (await request("account/profile", { name: "Visitor" })).status,
+    401,
+  );
+  assert.equal(
+    (
+      await request(
+        "account/profile",
+        { name: "Test", email: "other@example.org" },
+        { cookie },
+      )
+    ).status,
+    400,
+  );
+  const updated = await request(
+    "account/profile",
+    { name: "Changed" },
+    { cookie },
+  );
+  assert.equal((await updated.json()).data.name, "Changed");
+  const photo = await (
+    await import("sharp")
+  )
+    .default({
+      create: { width: 48, height: 48, channels: 3, background: "white" },
+    })
+    .png()
+    .toBuffer();
+  const uploaded = await request("account/photo", photo, {
+    cookie,
+    "content-type": "application/octet-stream",
+  });
+  assert.match((await uploaded.json()).data.avatar, /avatars/);
+  const replacement = randomBytes(12).toString("hex");
+  assert.equal(
+    (
+      await request(
+        "account/password",
+        { current: "wrong", password: replacement },
+        { cookie },
+      )
+    ).status,
+    400,
+  );
+  const changed = await request(
+    "account/password",
+    { current: password, password: replacement },
+    { cookie },
+  );
+  assert.equal(changed.status, 200);
+  assert.equal(
+    (await (await request("auth/me", undefined, { cookie })).json()).data,
+    null,
+  );
+  const refreshed = changed.headers.get("set-cookie").split(";")[0];
+  assert.equal(
+    (await (await request("auth/me", undefined, { cookie: refreshed })).json())
+      .data.email,
+    email,
+  );
+  console.log("Profile, avatar and password passed");
+  assert.match(
+    (await request("auth/logout", {}, { cookie: refreshed })).headers.get(
+      "set-cookie",
+    ),
+    /Expires=.*1970/,
+  );
+  assert.equal((await (await request("auth/me")).json()).data, null);
   await (await import("./admin.test.js")).testAdmin(request);
   let status;
   for (let i = 0; i < 8; i++) status = (await request(login, {})).status;

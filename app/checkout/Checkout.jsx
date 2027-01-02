@@ -16,12 +16,21 @@ function Receipt({ order: o }) {
   const bank = o.method === "Bank transfer",
     due = bank && o.payment === "Unpaid" && o.status !== "Cancelled";
   const message = [
-    "Hello Loomex, my order is " + o.orderId,
-    o.method + " | Total " + money(o.total),
-    ...o.lines.map(
-      (l) => l.quantity + " x " + l.name + " " + (l.variant || ""),
-    ),
-    due ? "I am sharing my bank transfer slip for verification." : "",
+    "Hello Loomex!",
+    "",
+    "*Order " + o.orderId + "*",
+    "Payment method: " + (bank ? "Bank transfer" : "Cash on delivery"),
+    "",
+    "*Order details*",
+    ...o.lines.flatMap((line) => [
+      "- " + line.quantity + " x " + line.name,
+      ...(line.variant ? ["  " + line.variant] : []),
+    ]),
+    "",
+    "Subtotal: " + money(o.total - o.delivery),
+    "Delivery: " + money(o.delivery),
+    "*Total: " + money(o.total) + "*",
+    ...(due ? ["", "Please verify the attached bank transfer slip and confirm receipt. Thank you!"] : []),
   ].join("\n");
   return (
     <section>

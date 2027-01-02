@@ -25,6 +25,7 @@ export const User = mongoose.model(
   new mongoose.Schema(
     {
       name: label,
+      avatar: String,
       billing: { street: String, city: String, postal: String, phone: String },
       email: {
         ...label,
